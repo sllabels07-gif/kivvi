@@ -2525,16 +2525,26 @@ function applyCloudStateAndEnter(cloudData) {
     window.appState = cloudData;
     localStorage.setItem("kivvi_cached_cloud_state", JSON.stringify(cloudData));
 
+    if (typeof renderAll === "function") renderAll();
+
     if (Array.isArray(cloudData.accounts) && cloudData.accounts.length > 0) {
         const mainAcc = cloudData.accounts.find(a => !a.is_fake) || cloudData.accounts[0];
-        if (typeof currentUser !== "undefined") currentUser = mainAcc;
-        window.currentUser = mainAcc;
+        const loginInp = document.getElementById("login-input");
+        const passInp = document.getElementById("pass-input");
+        if (loginInp && passInp && mainAcc.login) {
+            loginInp.value = mainAcc.login;
+            passInp.value = mainAcc.pass || "";
+            if (typeof doLogin === "function") {
+                doLogin();
+                return;
+            }
+        }
         const loginScr = document.getElementById("screen-login");
         const mainWs = document.getElementById("main-workspace");
         if (loginScr) loginScr.style.display = "none";
-        if (mainWs) mainWs.style.display = "block";
+        if (mainWs) mainWs.style.display = "flex";
+        if (typeof switchView === "function") switchView("feed");
     }
-    if (typeof renderAll === "function") renderAll();
 }
 
 async function loginCloudFromScreen() {

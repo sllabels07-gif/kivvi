@@ -744,37 +744,16 @@ body.theme-default textarea {
             max-width: 115px !important;
         }
     }
-    /* === УВЕЛИЧЕННЫЙ МАСШТАБ ИНТЕРФЕЙСА (КРУПНЫЙ ШРИФТ И КНОПКИ) === */
-    .app-shell {
-        zoom: 1.15 !important;
-        transform: none !important;
-        max-width: 1100px !important;
-        width: calc((100vw - 116px) / 1.15) !important;
-        margin-left: 86px !important;
-        margin-right: 12px !important;
-        margin-top: 6px !important;
-        margin-bottom: 34px !important;
-        padding: 8px 12px !important;
-    }
-    .simos-browser-chrome {
-        padding: 4px 10px !important;
-        margin-bottom: 6px !important;
-    }
-    .top-bar {
-        margin-bottom: 6px !important;
-        padding: 6px 10px !important;
-    }
-    .bottom-bar {
-        margin-top: 6px !important;
-        padding: 5px 10px !important;
-    }
-    /* === ТОЧНАЯ НАСТРОЙКА ДЛЯ ПЛАНШЕТА И APK (БЕЗ СЪЕЗДАНИЯ КНОПОК) === */
-    @media (pointer: coarse) {
+    /* === ТОЧНАЯ НАСТРОЙКА ДЛЯ ПЛАНШЕТА И APK === */
+    @media (max-width: 1366px), (pointer: coarse) {
         html, body {
             height: auto !important;
             min-height: 100vh !important;
             overflow-y: auto !important;
             overflow-x: hidden !important;
+        }
+        #simos-boot-screen {
+            pointer-events: none !important;
         }
         #simos-desktop-icons {
             left: 6px !important;
@@ -786,7 +765,7 @@ body.theme-default textarea {
             zoom: 1 !important;
             transform: none !important;
             position: relative !important;
-            z-index: 10 !important;
+            z-index: 20 !important;
             margin-left: 66px !important;
             margin-right: 8px !important;
             margin-top: 6px !important;
@@ -797,8 +776,12 @@ body.theme-default textarea {
             min-height: calc(100vh - 50px) !important;
             padding: 8px !important;
         }
+        #screen-login, .login-card, .login-top-right {
+            position: relative !important;
+            z-index: 50 !important;
+            pointer-events: auto !important;
+        }
         .login-top-right {
-            position: static !important;
             display: flex !important;
             justify-content: flex-end !important;
             gap: 6px !important;
@@ -809,7 +792,7 @@ body.theme-default textarea {
             margin-top: 0 !important;
             max-width: 95% !important;
         }
-    }	
+    }
 </style>
 </head>
 <body class="theme-default">

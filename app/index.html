@@ -744,67 +744,79 @@ body.theme-default textarea {
             max-width: 115px !important;
         }
     }
-    /* === КОМПАКТНАЯ АДАПТАЦИЯ ДЛЯ ПЛАНШЕТА И APK === */
-    @media (hover: none), (pointer: coarse) {
-        html, body {
-            height: 100% !important;
-            overflow: hidden !important;
-        }
-        #simos-boot-screen {
-            display: none !important;
-        }
-        #simos-desktop-icons {
-            left: 6px !important;
-            top: 8px !important;
-            width: 52px !important;
-            z-index: 5 !important;
-        }
-        .app-shell {
-            zoom: 1 !important;
-            transform: none !important;
-            position: fixed !important;
-            top: 6px !important;
-            left: 64px !important;
-            right: 8px !important;
-            bottom: 40px !important;
-            width: auto !important;
-            max-width: none !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 8px !important;
-            overflow-y: auto !important;
-            overflow-x: hidden !important;
-            box-sizing: border-box !important;
-        }
-        #screen-login {
-            height: auto !important;
-            min-height: 100% !important;
-            padding: 4px 0 16px 0 !important;
-            overflow: visible !important;
-        }
-        .login-top-right {
-            position: static !important;
-            display: flex !important;
-            justify-content: flex-end !important;
-            gap: 6px !important;
-            margin-bottom: 6px !important;
-            width: 100% !important;
-        }
-        .login-card {
-            margin: 0 auto !important;
-            padding: 10px 14px !important;
-            width: 92% !important;
-            max-width: 420px !important;
-            box-sizing: border-box !important;
-        }
-        .login-card .big-logo {
-            max-height: 48px !important;
-        }
-        .login-card .raccoon-corner {
-            display: none !important;
-        }
+    /* === 100% РАБОЧАЯ АДАПТАЦИЯ ДЛЯ ПЛАНШЕТА И APK === */
+    html.is-tablet-app, html.is-tablet-app body {
+        height: 100vh !important;
+        width: 100vw !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+    html.is-tablet-app #simos-boot-screen {
+        display: none !important;
+    }
+    html.is-tablet-app #simos-desktop-icons {
+        position: fixed !important;
+        left: 6px !important;
+        top: 6px !important;
+        width: 50px !important;
+        z-index: 5 !important;
+    }
+    html.is-tablet-app .app-shell {
+        zoom: 1 !important;
+        transform: none !important;
+        position: fixed !important;
+        top: 6px !important;
+        left: 62px !important;
+        right: 6px !important;
+        bottom: 36px !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 6px 8px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+        z-index: 20 !important;
+    }
+    html.is-tablet-app #screen-login {
+        position: relative !important;
+        height: auto !important;
+        min-height: 100% !important;
+        padding: 4px 0 20px 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+    html.is-tablet-app .login-top-right {
+        position: static !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        gap: 6px !important;
+        width: 100% !important;
+        margin-bottom: 6px !important;
+    }
+    html.is-tablet-app .login-card {
+        position: relative !important;
+        margin: 0 auto !important;
+        padding: 10px 12px !important;
+        width: 94% !important;
+        max-width: 400px !important;
+        box-sizing: border-box !important;
+    }
+    html.is-tablet-app .login-card .big-logo {
+        max-height: 44px !important;
+    }
+    html.is-tablet-app .login-card .raccoon-corner {
+        display: none !important;
     }
 </style>
+<script>
+if (/Android|Mobile|Tablet|iPad/i.test(navigator.userAgent) || window.innerWidth <= 1400) {
+    document.documentElement.classList.add('is-tablet-app');
+}
+</script>	
 </head>
 <body class="theme-default">
 
@@ -1487,7 +1499,7 @@ body.theme-default textarea {
         </div>
     </div>
 </div>
-<script src="app.js?v=95"></script>
+<script src="app.js?v=100"></script>
 <!-- Нижняя панель задач SimOS 2007 -->
 <div id="simos-taskbar">
     <div style="display:flex; align-items:center; height:100%;">

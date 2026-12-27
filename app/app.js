@@ -2496,13 +2496,17 @@ window.addEventListener("load", () => {
         return origFetch(input, init);
     };
 })();
-// === ПОДДЕРЖКА КНОПОК НА ПЛАНШЕТЕ И В APK (БЕЗ PYWEBVIEW И PROMPT) ===
+// === ПОДДЕРЖКА КНОПОК И АВТО-ВХОД ИЗ ОБЛАКА НА ПЛАНШЕТЕ ===
 if (typeof window.pywebview === "undefined") {
     window.pywebview = {
         api: {
             close_app: function() { if (typeof showPush === "function") showPush("Просто сверните приложение на планшете"); },
-            get_state: async function() { return window.appState || null; },
-            save_state: async function(st) { window.appState = st; return { ok: true }; },
+            get_state: async function() { return (typeof appState !== "undefined" ? appState : window.appState) || null; },
+            save_state: async function(st) {
+                if (typeof appState !== "undefined") appState = st;
+                window.appState = st;
+                return { ok: true };
+            },
             _post: async function(url, data) {
                 const res = await fetch(url, {
                     method: "POST",
@@ -2515,19 +2519,51 @@ if (typeof window.pywebview === "undefined") {
     };
 }
 
+function applyCloudStateAndEnter(cloudData) {
+    if (!cloudData) return;
+    if (typeof appState !== "undefined") appState = cloudData;
+    window.appState = cloudData;
+    localStorage.setItem("kivvi_cached_cloud_state", JSON.stringify(cloudData));
+
+    if (Array.isArray(cloudData.accounts) && cloudData.accounts.length > 0) {
+        const mainAcc = cloudData.accounts.find(a => !a.is_fake) || cloudData.accounts[0];
+        if (typeof currentUser !== "undefined") currentUser = mainAcc;
+        window.currentUser = mainAcc;
+        const loginScr = document.getElementById("screen-login");
+        const mainWs = document.getElementById("main-workspace");
+        if (loginScr) loginScr.style.display = "none";
+        if (mainWs) mainWs.style.display = "block";
+    }
+    if (typeof renderAll === "function") renderAll();
+}
+
 async function loginCloudFromScreen() {
     const email = (document.getElementById("quick-cloud-email")?.value || "").trim().toLowerCase();
     const pass = (document.getElementById("quick-cloud-pass")?.value || "").trim();
     if (!email || !pass) {
-        if (typeof showPush === "function") showPush("⚠️ Введите Email и пароль от облака!");
+        if (typeof showPush === "function") showPush("⚠️ Введите почту и пароль от облака!");
         return;
     }
     const uid = btoa(unescape(encodeURIComponent(email + "::" + pass)));
-    localStorage.setItem("kivvi_cloud_user", JSON.stringify({
-        google_id: uid,
-        email: email,
-        name: email.split("@")[0]
-    }));
-    if (typeof showPush === "function") showPush("⏳ Загружаем ваших симов из облака...");
-    await forceCloudSync(false);
+    const u = { google_id: uid, email: email, name: email.split("@")[0] };
+    localStorage.setItem("kivvi_cloud_user", JSON.stringify(u));
+
+    if (typeof showPush === "function") showPush("⏳ Подключаемся к облаку (подождите ~30 сек)...");
+
+    try {
+        const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(u)
+        }).then(r => r.json());
+
+        if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
+            applyCloudStateAndEnter(res.data);
+            if (typeof showPush === "function") showPush(`✅ Готово! Загружено симов: ${res.data.accounts.length}`);
+        } else {
+            if (typeof showPush === "function") showPush("⚠️ В облаке пока пусто! Сначала нажмите «Синхронизировать» на компьютере.");
+        }
+    } catch (e) {
+        if (typeof showPush === "function") showPush("⏳ Сервер просыпается — нажмите кнопку ещё раз через 15 секунд!");
+    }
 }

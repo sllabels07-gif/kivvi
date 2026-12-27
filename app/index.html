@@ -768,6 +768,48 @@ body.theme-default textarea {
         margin-top: 6px !important;
         padding: 5px 10px !important;
     }
+    /* === ТОЧНАЯ НАСТРОЙКА ДЛЯ ПЛАНШЕТА И APK (БЕЗ СЪЕЗДАНИЯ КНОПОК) === */
+    @media (pointer: coarse) {
+        html, body {
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+        }
+        #simos-desktop-icons {
+            left: 6px !important;
+            top: 8px !important;
+            width: 54px !important;
+            z-index: 5 !important;
+        }
+        .app-shell {
+            zoom: 1 !important;
+            transform: none !important;
+            position: relative !important;
+            z-index: 10 !important;
+            margin-left: 66px !important;
+            margin-right: 8px !important;
+            margin-top: 6px !important;
+            margin-bottom: 44px !important;
+            width: calc(100vw - 74px) !important;
+            max-width: none !important;
+            height: auto !important;
+            min-height: calc(100vh - 50px) !important;
+            padding: 8px !important;
+        }
+        .login-top-right {
+            position: static !important;
+            display: flex !important;
+            justify-content: flex-end !important;
+            gap: 6px !important;
+            margin-bottom: 8px !important;
+            width: 100% !important;
+        }
+        .login-card {
+            margin-top: 0 !important;
+            max-width: 95% !important;
+        }
+    }	
 </style>
 </head>
 <body class="theme-default">

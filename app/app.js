@@ -2534,8 +2534,8 @@ function applyCloudStateAndEnter(cloudData) {
 
         const loginScr = document.getElementById("screen-login");
         const mainWs = document.getElementById("main-workspace");
-        if (loginScr) loginScr.style.display = "none";
-        if (mainWs) mainWs.style.display = "block";
+        if (loginScr) loginScr.setAttribute("style", "display: none !important;");
+        if (mainWs) mainWs.setAttribute("style", "display: flex !important;");
     }
     if (typeof renderAll === "function") renderAll();
     if (typeof switchView === "function") switchView("feed");

@@ -1,13 +1,22 @@
 {
-  "background_color": "#2889c8",
-  "dir": "ltr",
-  "display": "fullscreen",
   "name": "Kivvi 2007",
-  "orientation": "landscape",
-  "scope": "/kivvi/app/index.html",
   "short_name": "Kivvi",
+  "description": "Социальная сеть 2007 года для The Sims 4",
   "start_url": "/kivvi/app/index.html",
-  "theme_color": "#ffffff",
+  "scope": "/kivvi/app/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2889c8",
+  "theme_color": "#2889c8",
   "lang": "ru",
-  "id": "/kivvi/app/"
+  "dir": "ltr",
+  "id": "/kivvi/app/",
+  "icons": [
+    {
+      "src": "img/logo=2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

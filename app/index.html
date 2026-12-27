@@ -744,8 +744,8 @@ body.theme-default textarea {
             max-width: 115px !important;
         }
     }
-    /* === ТОЧНАЯ НАСТРОЙКА ДЛЯ ПЛАНШЕТА И APK === */
-    @media (max-width: 1366px), (pointer: coarse) {
+    /* === АДАПТАЦИЯ ДЛЯ ЛЮБЫХ ПЛАНШЕТОВ И APK (БЕЗ ВЫЛЕЗАНИЯ ЗА КРАЯ) === */
+    @media (hover: none), (pointer: coarse) {
         html, body {
             height: auto !important;
             min-height: 100vh !important;
@@ -753,7 +753,7 @@ body.theme-default textarea {
             overflow-x: hidden !important;
         }
         #simos-boot-screen {
-            pointer-events: none !important;
+            display: none !important;
         }
         #simos-desktop-icons {
             left: 6px !important;
@@ -766,15 +766,16 @@ body.theme-default textarea {
             transform: none !important;
             position: relative !important;
             z-index: 20 !important;
-            margin-left: 66px !important;
-            margin-right: 8px !important;
+            margin-left: 64px !important;
+            margin-right: 6px !important;
             margin-top: 6px !important;
             margin-bottom: 44px !important;
-            width: calc(100vw - 74px) !important;
-            max-width: none !important;
+            width: calc(100vw - 70px) !important;
+            max-width: calc(100vw - 70px) !important;
             height: auto !important;
             min-height: calc(100vh - 50px) !important;
             padding: 8px !important;
+            box-sizing: border-box !important;
         }
         #screen-login, .login-card, .login-top-right {
             position: relative !important;
@@ -790,7 +791,8 @@ body.theme-default textarea {
         }
         .login-card {
             margin-top: 0 !important;
-            max-width: 95% !important;
+            max-width: 96% !important;
+            box-sizing: border-box !important;
         }
     }
 </style>

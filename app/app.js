@@ -2496,3 +2496,38 @@ window.addEventListener("load", () => {
         return origFetch(input, init);
     };
 })();
+// === ПОДДЕРЖКА КНОПОК НА ПЛАНШЕТЕ И В APK (БЕЗ PYWEBVIEW И PROMPT) ===
+if (typeof window.pywebview === "undefined") {
+    window.pywebview = {
+        api: {
+            close_app: function() { if (typeof showPush === "function") showPush("Просто сверните приложение на планшете"); },
+            get_state: async function() { return window.appState || null; },
+            save_state: async function(st) { window.appState = st; return { ok: true }; },
+            _post: async function(url, data) {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data || {})
+                });
+                return await res.json();
+            }
+        }
+    };
+}
+
+async function loginCloudFromScreen() {
+    const email = (document.getElementById("quick-cloud-email")?.value || "").trim().toLowerCase();
+    const pass = (document.getElementById("quick-cloud-pass")?.value || "").trim();
+    if (!email || !pass) {
+        if (typeof showPush === "function") showPush("⚠️ Введите Email и пароль от облака!");
+        return;
+    }
+    const uid = btoa(unescape(encodeURIComponent(email + "::" + pass)));
+    localStorage.setItem("kivvi_cloud_user", JSON.stringify({
+        google_id: uid,
+        email: email,
+        name: email.split("@")[0]
+    }));
+    if (typeof showPush === "function") showPush("⏳ Загружаем ваших симов из облака...");
+    await forceCloudSync(false);
+}

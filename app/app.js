@@ -38,10 +38,6 @@ function showPush(text) {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => el.classList.remove('show'), 3800);
 }
-function closePush() {
-  const el = document.getElementById('push-toast');
-  if (el) el.classList.remove('show');
-}
 function closeModals() {
   document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
 }
@@ -71,10 +67,10 @@ function renderMiniAva(u, size = 34) {
 }
 
 // === ОБЛАЧНАЯ АВТОРИЗАЦИЯ И СИНХРОНИЗАЦИЯ С RENDER ===
-async function loginCloudFromScreen() {
-  const email = (document.getElementById('cloud-email-input')?.value || '').trim().toLowerCase();
-  const pass = (document.getElementById('cloud-pass-input')?.value || '').trim();
-  const st = document.getElementById('login-cloud-status');
+async function loginCloud() {
+  const email = (document.getElementById('cloud-email')?.value || '').trim().toLowerCase();
+  const pass = (document.getElementById('cloud-pass')?.value || '').trim();
+  const st = document.getElementById('login-status');
   if (!email || !pass) {
     showPush('⚠️ Введите Email и пароль от облака!');
     return;
@@ -107,7 +103,7 @@ async function loginCloudFromScreen() {
   }
 }
 
-async function syncCloudPull(silent = false) {
+async function forceCloudSync(silent = false) {
   const u = getCloudUser();
   if (!u || !u.google_id) return;
   if (!silent) showPush('🔄 Обновляем данные из облака...');
@@ -133,6 +129,7 @@ async function syncCloudPull(silent = false) {
     if (!silent) showPush('⏳ Облако просыпается, попробуй через 15 сек');
   }
 }
+
 async function saveAndPushCloud() {
   if (!appState) return;
   localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
@@ -154,14 +151,18 @@ function logoutCloud() {
   localStorage.removeItem('kivvi_cloud_user');
   localStorage.removeItem('kivvi_cached_cloud_state');
   appState = null;
-  document.getElementById('main-workspace').style.display = 'none';
-  document.getElementById('screen-login').style.display = 'flex';
+  const ws = document.getElementById('main-workspace');
+  const lg = document.getElementById('screen-login');
+  if (ws) ws.style.display = 'none';
+  if (lg) lg.style.display = 'flex';
   showPush('☁️ Вы вышли из облака');
 }
 
 function enterWorkspace() {
-  document.getElementById('screen-login').style.display = 'none';
-  document.getElementById('main-workspace').style.display = 'flex';
+  const lg = document.getElementById('screen-login');
+  const ws = document.getElementById('main-workspace');
+  if (lg) lg.style.display = 'none';
+  if (ws) ws.style.display = 'flex';
   const me = getMe();
   if (me) {
     viewedProfileId = me.id;
@@ -208,7 +209,7 @@ function setFeedFilter(f, btn) {
   renderFeed();
 }
 
-function handleFeedPhoto(ev) {
+function handlePostPhoto(ev, source) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -222,8 +223,10 @@ function handleFeedPhoto(ev) {
       canvas.height = img.height * scale;
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       pendingPostImage = canvas.toDataURL('image/jpeg', 0.8);
-      document.getElementById('feed-photo-status').innerText = '📎 Фото прикреплено';
-      document.getElementById('prof-photo-status').innerText = '📎 Фото прикреплено';
+      const st1 = document.getElementById('feed-photo-status');
+      const st2 = document.getElementById('prof-photo-status');
+      if (st1) st1.innerText = '📎 Фото прикреплено';
+      if (st2) st2.innerText = '📎 Фото прикреплено';
     };
     img.src = e.target.result;
   };
@@ -234,8 +237,8 @@ function handleFeedPhoto(ev) {
 async function publishPost(source) {
   const me = getMe();
   if (!me) return;
-  const titleEl = document.getElementById(source === 'feed' ? 'feed-post-title' : 'new-post-title');
-  const textEl = document.getElementById(source === 'feed' ? 'feed-post-text' : 'new-post-text');
+  const titleEl = document.getElementById(source === 'feed' ? 'feed-post-title' : 'prof-post-title');
+  const textEl = document.getElementById(source === 'feed' ? 'feed-post-text' : 'prof-post-text');
   const text = (textEl?.value || '').trim();
   if (!text && !pendingPostImage) {
     showPush('Напиши текст поста или прикрепи фото!');
@@ -258,4 +261,3 @@ async function publishPost(source) {
   });
 
   if (titleEl) titleEl.value = '';
-  if (textEl) textEl.value = '';

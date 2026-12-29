@@ -136,3 +136,176 @@ function buildMobileUI() {
       el('div', { id: 'my-post-composer', className: 'post-composer' }, new Array(
         el('input', { type: 'text', id: 'prof-post-title', placeholder: 'Заголовок поста:' }),
         el('textarea', { id: 'prof-post-text', placeholder: 'Что нового произошло в игре?' }),
+        el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-top:6px;' }, new Array(
+          el('label', { className: 'pill-btn', style: 'padding:4px 10px;font-size:11px;' }, new Array('📷 Фото', el('input', { type: 'file', accept: 'image/*', style: 'display:none;', onChange: handlePostPhoto }))),
+          el('span', { id: 'prof-photo-status', style: 'font-size:10px;color:var(--sims-blue);' }),
+          el('button', { className: 'pill-btn primary', text: 'ОПУБЛИКОВАТЬ', onClick: () => publishPost('prof') })
+        ))
+      )),
+      el('div', { className: 'pill-btn', style: 'width:110px;margin:0 auto;cursor:default;', text: 'Посты' }),
+      el('div', { id: 'profile-posts-list' })
+    ))
+  ));
+
+  const simsPanel = el('div', { id: 'view-sims', className: 'view-panel' }, new Array(
+    el('div', { className: 'card-box', style: 'flex:1;' }, new Array(
+      el('div', { className: 'pill-btn', style: 'width:200px;margin:0 auto;cursor:default;', text: 'Все симы в Kivvi' }),
+      el('div', { id: 'all-sims-list', className: 'friends-grid' })
+    ))
+  ));
+
+  const friendsPanel = el('div', { id: 'view-friends', className: 'view-panel' }, new Array(
+    el('div', { className: 'card-box', style: 'flex:1;' }, new Array(
+      el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;' }, new Array(
+        el('button', { className: 'pill-btn primary', id: 'ftab-friends', text: 'Друзья', onClick: () => setFriendsTab('friends') }),
+        el('button', { className: 'pill-btn', id: 'ftab-followers', text: 'Подписчики', onClick: () => setFriendsTab('followers') }),
+        el('button', { className: 'pill-btn', id: 'ftab-subs', text: 'Подписки', onClick: () => setFriendsTab('subs') }),
+        el('button', { className: 'pill-btn', id: 'ftab-blocked', text: 'ЧС', onClick: () => setFriendsTab('blocked') })
+      )),
+      el('div', { id: 'friends-center-list' })
+    ))
+  ));
+
+  const chatInput = el('input', { type: 'text', id: 'chat-input', placeholder: 'Написать сообщение...' });
+  chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendChat(); });
+
+  const chatPanel = el('div', { id: 'view-chat', className: 'view-panel' }, new Array(
+    el('div', { className: 'card-box chat-contacts' }, new Array(
+      el('div', { style: 'display:flex;gap:5px;align-items:center;' }, new Array(
+        el('div', { className: 'pill-btn', style: 'flex:1;cursor:default;', text: 'Чаты' }),
+        el('button', { className: 'pill-btn primary', text: '✉️', onClick: openNewChatModal })
+      )),
+      el('div', { id: 'chat-contact-list', style: 'overflow-y:auto;max-height:380px;' })
+    )),
+    el('div', { className: 'card-box chat-window' }, new Array(
+      el('div', { style: 'text-align:center;border-bottom:1px solid var(--sims-border);padding-bottom:6px;' }, new Array(
+        el('b', { id: 'chat-target-name', style: 'font-size:13px;', text: 'Выберите чат' }), ' ',
+        el('span', { id: 'chat-target-user', style: 'font-size:11px;color:var(--sims-blue);' }),
+        el('div', { id: 'chat-lore-btn-wrap', style: 'margin-top:4px;display:none;' }, new Array(
+          el('button', { className: 'pill-btn primary', style: 'padding:3px 10px;font-size:10px;', text: '📝 Лор и сюжет чата', onClick: openChatLoreModal })
+        ))
+      )),
+      el('div', { className: 'chat-messages', id: 'chat-messages' }),
+      el('div', { id: 'typing-indicator', style: 'font-size:11px;color:var(--sims-blue);text-align:center;height:16px;' }),
+      el('div', { id: 'chat-sticker-drawer', style: 'display:none;background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:10px;padding:6px;' }, new Array(
+        el('div', { id: 'sticker-pack-tabs', style: 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;' }),
+        el('div', { id: 'sticker-grid', style: 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-size:20px;' })
+      )),
+      el('div', { className: 'post-composer', style: 'display:flex;gap:6px;align-items:center;' }, new Array(
+        el('button', { className: 'pill-btn', style: 'padding:5px 8px;', text: '😊', onClick: toggleStickerDrawer }),
+        chatInput,
+        el('button', { className: 'pill-btn primary', text: 'ОТПРАВИТЬ', onClick: sendChat })
+      ))
+    ))
+  ));
+
+  const settingsPanel = el('div', { id: 'view-settings', className: 'view-panel' }, new Array(
+    el('div', { className: 'card-box', style: 'flex:1;' }, new Array(
+      el('div', { className: 'pill-btn', style: 'width:200px;margin:0 auto;cursor:default;', text: 'Настройки Kivvi Mobile' }),
+      el('div', { style: 'background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:12px;padding:10px;' }, new Array(
+        el('div', { style: 'font-weight:bold;font-size:12px;margin-bottom:6px;', text: '👤 Активный сим и Блокнот паролей' }),
+        el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, new Array(
+          el('select', { id: 'mobile-sim-switcher', className: 'inp-field', style: 'flex:1;margin:0;', onChange: e => switchActiveSimById(e.target.value) }),
+          el('button', { className: 'pill-btn', text: '🔑 Блокнот паролей', onClick: openPasswordBookModal })
+        ))
+      )),
+      el('div', { style: 'background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:12px;padding:10px;' }, new Array(
+        el('div', { style: 'font-weight:bold;font-size:12px;margin-bottom:6px;', text: '🎨 Темы оформления 2007' }),
+        el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, new Array(
+          el('button', { className: 'pill-btn', text: '💎 Голубая 2007', onClick: () => applyTheme('default') }),
+          el('button', { className: 'pill-btn', text: '💖 Розовая', onClick: () => applyTheme('pink') }),
+          el('button', { className: 'pill-btn', text: '🔮 Неон 2007', onClick: () => applyTheme('neon') }),
+          el('button', { className: 'pill-btn', text: '🐆 Леопард', onClick: () => applyTheme('leopard') }),
+          el('button', { className: 'pill-btn', text: '🌑 Графит', onClick: () => applyTheme('dark') })
+        ))
+      )),
+      el('div', { style: 'background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:12px;padding:10px;' }, new Array(
+        el('div', { style: 'font-weight:bold;font-size:12px;margin-bottom:6px;', text: '🧠 Настройка ИИ и Лор городка' }),
+        el('select', { id: 'set-provider', className: 'inp-field' }, new Array(
+          el('option', { value: 'deepseek', text: 'DeepSeek' }),
+          el('option', { value: 'polza', text: 'Polza AI' }),
+          el('option', { value: 'openai', text: 'OpenAI' })
+        )),
+        el('input', { type: 'password', id: 'set-api-key', className: 'inp-field', placeholder: 'API-ключ (sk-...)' }),
+        el('textarea', { id: 'set-sim-prompt', className: 'inp-field', rows: '2', placeholder: 'Характер выбранного сима...' }),
+        el('textarea', { id: 'set-world-lore', className: 'inp-field', rows: '2', placeholder: 'Общий лор городка / Сюжет...' }),
+        el('button', { className: 'pill-btn primary', style: 'width:100%;', text: 'Сохранить настройки', onClick: saveAllSettings })
+      )),
+      el('div', { style: 'background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:12px;padding:10px;text-align:center;' }, new Array(
+        el('div', { id: 'cloud-user-status', style: 'font-size:12px;margin-bottom:8px;', text: 'Облако подключено' }),
+        el('div', { style: 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;' }, new Array(
+          el('button', { className: 'pill-btn', text: '🔄 Обновить из облака', onClick: () => forceCloudSync(false) }),
+          el('button', { className: 'pill-btn', style: 'color:#dc2626;', text: 'Выйти из облака', onClick: logoutCloud })
+        ))
+      ))
+    ))
+  ));
+
+  const bottomBar = el('div', { className: 'bottom-bar' }, new Array(
+    el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;' }, new Array(
+      el('button', { className: 'pill-btn', style: 'padding:4px 12px;', text: 'Лента', onClick: () => switchView('feed') }),
+      el('button', { className: 'pill-btn', style: 'padding:4px 12px;', text: 'Симы', onClick: () => switchView('sims') }),
+      el('button', { className: 'pill-btn', style: 'padding:4px 12px;', text: 'Профиль', onClick: openMyProfile }),
+      el('button', { className: 'pill-btn', style: 'padding:4px 12px;', text: 'Чаты', onClick: () => switchView('chat') })
+    )),
+    el('span', { style: 'font-size:11px;color:#FFFFFF;font-weight:bold;', text: '© Kivvi Sims 4' })
+  ));
+
+  const workspace = el('div', { id: 'main-workspace' }, new Array(
+    el('div', { className: 'workspace-body' }, new Array(sidebar, feedPanel, profilePanel, simsPanel, friendsPanel, chatPanel, settingsPanel)),
+    bottomBar
+  ));
+
+  root.appendChild(toast);
+  root.appendChild(el('div', { className: 'app-shell' }, new Array(topBar, loginScreen, workspace)));
+  root.appendChild(makeModal('modal-passwords', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:8px;', text: '🔑 Блокнот паролей' }),
+    el('input', { type: 'text', id: 'pwd-search-input', className: 'inp-field', placeholder: 'Поиск по имени или @нику...', onInput: filterPasswordBook }),
+    el('div', { id: 'modal-pwd-items', style: 'max-height:260px;overflow-y:auto;' }),
+    el('button', { className: 'pill-btn', style: 'width:100%;margin-top:10px;', text: 'Закрыть', onClick: closeModals })
+  )));
+  root.appendChild(makeModal('modal-edit-prof', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:8px;', text: 'Редактировать профиль' }),
+    el('input', { type: 'text', id: 'edit-first-name', className: 'inp-field', placeholder: 'Имя' }),
+    el('input', { type: 'text', id: 'edit-last-name', className: 'inp-field', placeholder: 'Фамилия' }),
+    el('input', { type: 'text', id: 'edit-username', className: 'inp-field', placeholder: '@nickname' }),
+    el('input', { type: 'text', id: 'edit-quote', className: 'inp-field', placeholder: 'Цитата' }),
+    el('input', { type: 'text', id: 'edit-city', className: 'inp-field', placeholder: 'Город' }),
+    el('input', { type: 'text', id: 'edit-rel', className: 'inp-field', placeholder: 'Отношения' }),
+    el('textarea', { id: 'edit-bio', className: 'inp-field', rows: '2', placeholder: 'О себе' }),
+    el('div', { style: 'display:flex;gap:8px;' }, new Array(
+      el('button', { className: 'pill-btn', style: 'flex:1;', text: 'Отмена', onClick: closeModals }),
+      el('button', { className: 'pill-btn primary', style: 'flex:1;', text: 'Сохранить', onClick: saveProfileEdit })
+    ))
+  )));
+  root.appendChild(makeModal('modal-new-chat', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:8px;', text: 'Написать симу' }),
+    el('div', { id: 'new-chat-contacts-list', style: 'max-height:260px;overflow-y:auto;' }),
+    el('button', { className: 'pill-btn', style: 'width:100%;margin-top:10px;', text: 'Закрыть', onClick: closeModals })
+  )));
+  root.appendChild(makeModal('modal-chat-lore', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:6px;', text: '📝 Лор и сюжет чата' }),
+    el('textarea', { id: 'chat-lore-input', className: 'inp-field', rows: '4', placeholder: 'Контекст отношений для ИИ в этой переписке...' }),
+    el('div', { style: 'display:flex;gap:8px;' }, new Array(
+      el('button', { className: 'pill-btn', style: 'flex:1;', text: 'Отмена', onClick: closeModals }),
+      el('button', { className: 'pill-btn primary', style: 'flex:1;', text: 'Сохранить', onClick: saveChatLore })
+    ))
+  )));
+  root.appendChild(makeModal('modal-shop', new Array(
+    el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;' }, new Array(
+      el('h3', { text: '🛍️ Магазин стикеров' }),
+      el('span', { id: 'shop-balance', style: 'font-weight:bold;color:#16a34a;', text: '1000 §' })
+    )),
+    el('div', { id: 'shop-packs-list', style: 'max-height:240px;overflow-y:auto;' }),
+    el('div', { style: 'display:flex;gap:8px;margin-top:10px;' }, new Array(
+      el('button', { className: 'pill-btn', style: 'flex:1;', text: '💰 +500 §', onClick: () => addSimoleons(500) }),
+      el('button', { className: 'pill-btn primary', style: 'flex:1;', text: 'Готово', onClick: closeModals })
+    ))
+  )));
+  root.appendChild(makeModal('modal-search', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:8px;', text: '🔍 Поиск по Kivvi' }),
+    el('input', { type: 'text', id: 'global-search-input', className: 'inp-field', placeholder: 'Имя сима, @ник...', onInput: runGlobalSearch }),
+    el('div', { id: 'global-search-results', style: 'max-height:260px;overflow-y:auto;' }),
+    el('button', { className: 'pill-btn', style: 'width:100%;margin-top:10px;', text: 'Закрыть', onClick: closeModals })
+  )));
+}    

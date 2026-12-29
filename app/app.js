@@ -1,5 +1,3 @@
-const KIVVI_CLOUD_URL = atob("aHR0cHM6Ly9raXZ2aS10azl6Lm9ucmVuZGVyLmNvbQ==");
-
 let appState = null;
 let viewedProfileId = null;
 let activeChatUserId = null;
@@ -28,129 +26,181 @@ const SIMS4_TRAITS = [
   { icon: '🐍', name: 'Ревнивый(ая)' }, { icon: '🥳', name: 'Тусовщик' }, { icon: '🧛', name: 'Вампир' }
 ];
 
-function el(tag, attrs, children) {
-  const node = document.createElement(tag);
-  if (attrs) {
-    Object.keys(attrs).forEach(k => {
-      if (k === 'className') node.className = attrs[k];
-      else if (k === 'text') node.textContent = attrs[k];
-      else if (k === 'style') node.style.cssText = attrs[k];
-      else if (k.startsWith('on') && typeof attrs[k] === 'function') node.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
-      else node.setAttribute(k, attrs[k]);
-    });
-  }
-  (children || []).forEach(c => {
-    if (typeof c === 'string') node.appendChild(document.createTextNode(c));
-    else if (c) node.appendChild(c);
-  });
-  return node;
+function showPush(text) {
+  const box = document.getElementById('push-toast');
+  const txt = document.getElementById('push-text');
+  if (!box || !txt) return;
+  txt.textContent = text;
+  box.classList.add('show');
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => box.classList.remove('show'), 3800);
+}
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show')); }
+function getCloudUser() { try { return JSON.parse(localStorage.getItem('kivvi_cloud_user') || 'null'); } catch (e) { return null; } }
+function getDmKey(u1, u2) { const a = Number(u1), b = Number(u2); return Math.min(a, b) + '_' + Math.max(a, b); }
+function getMe() {
+  if (!appState || !Array.isArray(appState.accounts)) return null;
+  return appState.accounts.find(a => Number(a.id) === Number(appState.current_user)) || appState.accounts[0] || null;
+}
+function renderMiniAva(u, size = 34) {
+  const d = el('div', { className: 'mini-ava', style: `width:${size}px;height:${size}px;` });
+  if (u && u.avatar) d.appendChild(el('img', { src: u.avatar }));
+  else d.textContent = ((u && u.account_name) || '?').charAt(0).toUpperCase();
+  return d;
 }
 
-function buildMobileUI() {
-  const root = document.getElementById('kivvi-root');
-  if (!root) return;
-  root.innerHTML = '';
+async function loginCloud() {
+  const email = (document.getElementById('cloud-email')?.value || '').trim().toLowerCase();
+  const pass = (document.getElementById('cloud-pass')?.value || '').trim();
+  const st = document.getElementById('login-status');
+  if (!email || !pass) { showPush('⚠️ Введите Email и пароль от облака!'); return; }
+  const uid = btoa(unescape(encodeURIComponent(email + '::' + pass)));
+  const u = { google_id: uid, email: email, name: email.split('@')[0] };
+  localStorage.setItem('kivvi_cloud_user', JSON.stringify(u));
+  if (st) st.textContent = '⏳ Подключаемся к серверу Render...';
+  try {
+    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u)
+    }).then(r => r.json());
+    if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
+      appState = res.data;
+      if (!appState.current_user) appState.current_user = appState.accounts[0].id;
+      localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
+      if (st) st.textContent = '';
+      enterWorkspace();
+      showPush(`✅ Загружено симов: ${appState.accounts.length}`);
+    } else if (st) {
+      st.textContent = '⚠️ В облаке пока пусто. Нажми «Синхронизировать сейчас» в Kivvi на ПК.';
+    }
+  } catch (e) {
+    if (st) st.textContent = '⏳ Сервер Render просыпается — нажми кнопку ещё раз через 15 секунд!';
+  }
+}
 
-  const toast = el('div', { id: 'push-toast', className: 'push-toast' }, [
-    el('div', { style: 'font-size:10px;font-weight:bold;color:var(--sims-dark-blue);margin-bottom:4px;', text: '🔔 Уведомление Kivvi' }),
-    el('div', { id: 'push-text', style: 'font-size:13px;font-weight:bold;' })
-  ]);
+async function forceCloudSync(silent = false) {
+  const u = getCloudUser();
+  if (!u || !u.google_id) return;
+  if (!silent) showPush('🔄 Обновляем данные из облака...');
+  try {
+    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u)
+    }).then(r => r.json());
+    if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
+      const keepUser = appState ? appState.current_user : res.data.current_user;
+      appState = res.data;
+      if (keepUser && appState.accounts.some(a => Number(a.id) === Number(keepUser))) appState.current_user = keepUser;
+      localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
+      renderAll();
+      if (!silent) showPush('✅ Данные обновлены из облака!');
+    }
+  } catch (e) {
+    if (!silent) showPush('⏳ Облако просыпается, попробуй через 15 сек');
+  }
+}
 
-  const logoTop = el('img', { src: 'img/logo=2.png', className: 'logo-img', alt: 'Kivvi' });
-  logoTop.onerror = () => { logoTop.style.display = 'none'; };
+async function saveAndPushCloud() {
+  if (!appState) return;
+  localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
+  const u = getCloudUser();
+  if (!u || !u.google_id) return;
+  try {
+    await fetch(`${KIVVI_CLOUD_URL}/api/cloud/sync_push`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ google_id: u.google_id, data: appState })
+    });
+  } catch (e) {}
+}
 
-  const topBar = el('div', { className: 'top-bar' }, [
-    el('div', { className: 'brand-box', onClick: () => switchView('feed') }, [
-      logoTop,
-      el('span', { className: 'brand-mobile-tag', text: 'mobile' })
-    ]),
+function logoutCloud() {
+  localStorage.removeItem('kivvi_cloud_user');
+  localStorage.removeItem('kivvi_cached_cloud_state');
+  appState = null;
+  document.getElementById('main-workspace').style.display = 'none';
+  document.getElementById('screen-login').style.display = 'flex';
+  showPush('☁️ Вы вышли из облака');
+}
+
+function enterWorkspace() {
+  document.getElementById('screen-login').style.display = 'none';
+  document.getElementById('main-workspace').style.display = 'flex';
+  const me = getMe();
+  if (me) { viewedProfileId = me.id; if (me.theme) applyTheme(me.theme, true); }
+  renderAll();
+  switchView('feed');
+}
+
+function switchView(v) {
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  const t = document.getElementById('view-' + v);
+  if (t) t.classList.add('active');
+  renderAll();
+}
+function openMyProfile() { const me = getMe(); if (me) viewedProfileId = me.id; switchView('profile'); }
+function openSimProfile(id) { viewedProfileId = Number(id); switchView('profile'); }
+function renderAll() { if (!appState) return; renderFeed(); renderProfile(); renderSimsList(); renderFriendsPage(); renderChat(); renderSettings(); }
+
+function setFeedFilter(f, btn) {
+  feedFilter = f;
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  renderFeed();
+}
+
+function handlePostPhoto(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 640 / img.width);
+      canvas.width = img.width * scale; canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingPostImage = canvas.toDataURL('image/jpeg', 0.8);
+      document.getElementById('feed-photo-status').textContent = '📎 Фото прикреплено';
+      document.getElementById('prof-photo-status').textContent = '📎 Фото прикреплено';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = '';
+}
+
+async function publishPost(source) {
+  const me = getMe(); if (!me) return;
+  const titleEl = document.getElementById(source === 'feed' ? 'feed-post-title' : 'prof-post-title');
+  const textEl = document.getElementById(source === 'feed' ? 'feed-post-text' : 'prof-post-text');
+  const text = (textEl?.value || '').trim();
+  if (!text && !pendingPostImage) { showPush('Напиши текст или прикрепи фото!'); return; }
+  const maxId = (appState.posts || []).reduce((m, p) => Math.max(m, Number(p.id) || 0), 100);
+  appState.posts = appState.posts || [];
+  appState.posts.unshift({
+    id: maxId + 1, author_id: me.id, author_name: me.account_name, username: me.username,
+    title: (titleEl?.value || '').trim() || 'Запись на стене', text: text,
+    image: pendingPostImage || '', liked_by: [], comments: []
+  });
+  if (titleEl) titleEl.value = '';
+  if (textEl) textEl.value = '';
+  pendingPostImage = '';
+  document.getElementById('feed-photo-status').textContent = '';
+  document.getElementById('prof-photo-status').textContent = '';
+  renderAll(); showPush('✅ Запись опубликована!'); await saveAndPushCloud();
+}
+
+function buildPostNode(p) {
+  const me = getMe();
+  const likesArr = p.liked_by || [];
+  const isLiked = me && likesArr.includes(me.id);
+  const author = (appState.accounts || []).find(a => Number(a.id) === Number(p.author_id));
+  const headChildren = [
+    renderMiniAva(author, 32),
     el('div', {}, [
-      el('div', { className: 'top-utils' }, [
-        el('div', { className: 'icon-circle', text: '🌗', onClick: cycleTheme }),
-        el('div', { className: 'icon-circle', text: '🛍️', onClick: openStickerShop }),
-        el('div', { className: 'icon-circle', text: '⚙️', onClick: () => switchView('settings') }),
-        el('span', { style: 'cursor:pointer;', text: 'Help', onClick: () => switchView('settings') }),
-        ' / ',
-        el('span', { style: 'cursor:pointer;', text: 'Sign Out', onClick: logoutCloud })
-      ]),
-      el('div', { className: 'search-box', onClick: () => openSearchModal('') }, [
-        el('input', { type: 'text', id: 'top-search-input', placeholder: 'Поиск...', readonly: 'true' }),
-        el('span', { style: 'font-size:10px;color:var(--sims-blue);font-weight:bold;', text: 'Search' })
-      ])
+      el('div', { style: 'font-weight:bold;font-size:12.5px;', text: p.author_name }),
+      el('div', { style: 'font-size:10.5px;color:var(--sims-blue);', text: p.username })
     ])
-  ]);
-
-  const logoLogin = el('img', { src: 'img/logo=2.png', style: 'height:56px;margin-bottom:6px;', alt: 'Kivvi' });
-  logoLogin.onerror = () => { logoLogin.style.display = 'none'; };
-
-  const loginScreen = el('div', { id: 'screen-login' }, [
-    el('div', { className: 'login-card' }, [
-      logoLogin,
-      el('div', { style: 'margin-bottom:14px;' }, [
-        el('span', { className: 'pill-btn primary', style: 'cursor:default;font-size:11px;padding:3px 12px;', text: '☁️ Облако Kivvi 24/7 • Mobile' })
-      ]),
-      el('p', { style: 'font-size:12px;color:var(--text-muted);margin-bottom:12px;', text: 'Введи почту и пароль от облака с ПК, чтобы загрузить своих симов:' }),
-      el('input', { type: 'text', id: 'cloud-email', className: 'inp-field', placeholder: 'Ваш Email (например, player@mail.ru)' }),
-      el('input', { type: 'password', id: 'cloud-pass', className: 'inp-field', placeholder: 'Пароль от облака' }),
-      el('button', { type: 'button', className: 'pill-btn primary', style: 'width:100%;padding:10px;font-size:13px;', text: '☁️ Загрузить моих симов из облака', onClick: loginCloud }),
-      el('div', { id: 'login-status', style: 'font-size:11px;color:var(--text-muted);margin-top:8px;' }),
-      el('div', { style: 'margin-top:14px;padding-top:10px;border-top:1px dashed var(--sims-border);' }, [
-        el('button', { type: 'button', className: 'pill-btn', text: '🔑 Блокнот паролей', onClick: openPasswordBookModal })
-      ])
-    ])
-  ]);
-
-  const sidebar = el('aside', { className: 'left-sidebar' }, [
-    el('button', { className: 'pill-btn primary', text: 'Лента / Главная', onClick: () => switchView('feed') }),
-    el('button', { className: 'pill-btn', text: 'Мой профиль', onClick: openMyProfile }),
-    el('button', { className: 'pill-btn', text: 'Мои друзья', onClick: () => { setFriendsTab('friends'); switchView('friends'); } }),
-    el('button', { className: 'pill-btn', text: 'Мои чаты', onClick: () => switchView('chat') }),
-    el('button', { className: 'pill-btn', text: 'Мои подписчики', onClick: () => { setFriendsTab('followers'); switchView('friends'); } }),
-    el('button', { className: 'pill-btn', text: 'Заблокированные', onClick: () => { setFriendsTab('blocked'); switchView('friends'); } })
-  ]);
-
-  const feedFileInp = el('input', { type: 'file', accept: 'image/*', style: 'display:none;', onChange: handlePostPhoto });
-  const feedPanel = el('div', { id: 'view-feed', className: 'view-panel active' }, [
-    el('div', { className: 'card-box', style: 'flex:1;' }, [
-      el('div', { className: 'post-composer' }, [
-        el('input', { type: 'text', id: 'feed-post-title', placeholder: 'Заголовок поста:' }),
-        el('textarea', { id: 'feed-post-text', placeholder: 'Что нового произошло в городе?' }),
-        el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-top:6px;' }, [
-          el('label', { className: 'pill-btn', style: 'padding:4px 10px;font-size:11px;' }, ['📷 Фото', feedFileInp]),
-          el('span', { id: 'feed-photo-status', style: 'font-size:10px;color:var(--sims-blue);' }),
-          el('button', { className: 'pill-btn primary', text: 'ОПУБЛИКОВАТЬ', onClick: () => publishPost('feed') })
-        ])
-      ]),
-      el('div', { style: 'display:flex;justify-content:center;gap:6px;' }, [
-        el('button', { className: 'pill-btn active', id: 'flt-all', text: 'Все', onClick: (e) => setFeedFilter('all', e.target) }),
-        el('button', { className: 'pill-btn', id: 'flt-friends', text: 'Друзья', onClick: (e) => setFeedFilter('friends', e.target) }),
-        el('button', { className: 'pill-btn', id: 'flt-subs', text: 'Подписки', onClick: (e) => setFeedFilter('subs', e.target) })
-      ]),
-      el('div', { id: 'feed-posts-list' })
-    ])
-  ]);
-
-  const profFileInp = el('input', { type: 'file', accept: 'image/*', style: 'display:none;', onChange: handlePostPhoto });
-  const profilePanel = el('div', { id: 'view-profile', className: 'view-panel' }, [
-    el('div', { className: 'card-box profile-left' }, [
-      el('div', { className: 'profile-header-box' }, [
-        el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px;' }, [
-          el('div', {}, [
-            el('b', { id: 'prof-acc-name', style: 'font-size:14px;', text: 'Сим' }),
-            ' ',
-            el('span', { id: 'prof-username', style: 'color:var(--sims-blue);font-size:12px;', text: '@user' })
-          ]),
-          el('button', { id: 'btn-edit-prof', className: 'pill-btn', style: 'padding:3px 9px;font-size:10px;', text: 'Редактировать', onClick: openEditProfileModal })
-        ]),
-        el('div', { id: 'prof-quote', style: 'font-size:11px;color:var(--text-muted);font-style:italic;margin-top:4px;', text: 'Цитата...' })
-      ]),
-      el('div', { className: 'profile-mid' }, [
-        el('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:6px;' }, [
-          el('div', { className: 'photo-placeholder', id: 'prof-photo-box', text: 'Фото' }),
-          el('div', { id: 'other-actions-row', style: 'display:none;flex-direction:column;gap:4px;width:100%;' }, [
-            el('button', { className: 'pill-btn primary', style: 'padding:4px 8px;font-size:10px;', text: '💬 Написать', onClick: startChatWithViewed }),
-            el('button', { className: 'pill-btn', style: 'padding:4px 8px;font-size:10px;', text: '👥 Дружба', onClick: () => toggleRelation('friend') }),
-            el('button', { className: 'pill-btn', style: 'padding:4px 8px;font-size:10px;', text: '⭐ Подписка', onClick: () => toggleRelation('subscribe') })
-          ])
-        ]),
-        el('div', { className: 'info-table' }, [
+  ];
+  if (me && Number(p.author_id) === Number(me.id)) {
+    headChildren.push(el('button', {

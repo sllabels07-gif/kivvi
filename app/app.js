@@ -213,6 +213,7 @@ function buildPostNode(p) {
   const children = new Array(
     el('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;', onClick: () => openSimProfile(p.author_id) }, headChildren),
     el('div', { style: 'font-weight:bold;font-size:12px;color:var(--sims-dark-blue);margin-bottom:3px;', text: p.title }),
+    el('div', { style: 'font-size:12.5px;line-height:1.4;', text: p.text })
 );
   if (p.image) children.push(el('img', { src: p.image, style: 'width:100%;max-height:240px;object-fit:cover;border-radius:8px;margin-top:6px;' }));
   (p.comments || new Array()).forEach(c => {

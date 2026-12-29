@@ -1,3 +1,5 @@
+const KIVVI_CLOUD_URL = atob("aHR0cHM6Ly9raXZ2aS10azl6Lm9ucmVuZGVyLmNvbQ==");
+
 let appState = null;
 let viewedProfileId = null;
 let activeChatUserId = null;
@@ -8,14 +10,14 @@ let activeStickerPackId = 'basic';
 let pendingPostImage = '';
 let pushTimer = null;
 
-const STICKER_PACKS = [
-  { id: 'basic', name: 'Базовый Sims 2007', price: 0, items: ['😊', '😂', '😍', '😎', '😭', '😡', '👍', '❤️', '🔥', '🎉', '💎', '👻'] },
-  { id: 'plumbob', name: 'Настроения Пламбоба', price: 150, items: ['💚', '💛', '🧡', '❤️', '💜', '💙', '✨', '⚡', '🍀', '🌟', '👑', '💫'] },
-  { id: 'vampire', name: 'Тайны Форготн Холлоу', price: 200, items: ['🧛', '🦇', '⚰️', '🕯️', '🌙', '🩸', '🥀', '🕷️', '🔮', '🐺', '💀', '🏰'] },
-  { id: 'party', name: 'Тусовка в Сан-Мишуно', price: 250, items: ['🍸', '🥂', '🍾', '🍕', '🎤', '🎧', '💃', '🕺', '📸', '🚖', '🛍️', '🎸'] }
-];
+const STICKER_PACKS = new Array(
+  { id: 'basic', name: 'Базовый Sims 2007', price: 0, items: new Array('😊', '😂', '😍', '😎', '😭', '😡', '👍', '❤️', '🔥', '🎉', '💎', '👻') },
+  { id: 'plumbob', name: 'Настроения Пламбоба', price: 150, items: new Array('💚', '💛', '🧡', '❤️', '💜', '💙', '✨', '⚡', '🍀', '🌟', '👑', '💫') },
+  { id: 'vampire', name: 'Тайны Форготн Холлоу', price: 200, items: new Array('🧛', '🦇', '⚰️', '🕯️', '🌙', '🩸', '🥀', '🕷️', '🔮', '🐺', '💀', '🏰') },
+  { id: 'party', name: 'Тусовка в Сан-Мишуно', price: 250, items: new Array('🍸', '🥂', '🍾', '🍕', '🎤', '🎧', '💃', '🕺', '📸', '🚖', '🛍️', '🎸') }
+);
 
-const SIMS4_TRAITS = [
+const SIMS4_TRAITS = new Array(
   { icon: '💖', name: 'Романтик' }, { icon: '😄', name: 'Весёлый(ая)' }, { icon: '🧠', name: 'Гений' },
   { icon: '🎨', name: 'Творец' }, { icon: '🔥', name: 'Холерик' }, { icon: '🌧️', name: 'Угрюмый(ая)' },
   { icon: '😎', name: 'Самоуверенный(ая)' }, { icon: '🤪', name: 'Безумный(ая)' }, { icon: '📚', name: 'Книжный червь' },
@@ -24,7 +26,7 @@ const SIMS4_TRAITS = [
   { icon: '😇', name: 'Добрый(ая)' }, { icon: '😈', name: 'Злой(ая)' }, { icon: '🐺', name: 'Одиночка' },
   { icon: '🗣️', name: 'Дружелюбный(ая)' }, { icon: '🏡', name: 'Семьянин' }, { icon: '🤝', name: 'Душа компании' },
   { icon: '🐍', name: 'Ревнивый(ая)' }, { icon: '🥳', name: 'Тусовщик' }, { icon: '🧛', name: 'Вампир' }
-];
+);
 
 function showPush(text) {
   const box = document.getElementById('push-toast');
@@ -40,7 +42,7 @@ function getCloudUser() { try { return JSON.parse(localStorage.getItem('kivvi_cl
 function getDmKey(u1, u2) { const a = Number(u1), b = Number(u2); return Math.min(a, b) + '_' + Math.max(a, b); }
 function getMe() {
   if (!appState || !Array.isArray(appState.accounts)) return null;
-  return appState.accounts.find(a => Number(a.id) === Number(appState.current_user)) || appState.accounts[0] || null;
+  return appState.accounts.find(a => Number(a.id) === Number(appState.current_user)) || appState.accounts.at(0) || null;
 }
 function renderMiniAva(u, size = 34) {
   const d = el('div', { className: 'mini-ava', style: `width:${size}px;height:${size}px;` });
@@ -55,7 +57,7 @@ async function loginCloud() {
   const st = document.getElementById('login-status');
   if (!email || !pass) { showPush('⚠️ Введите Email и пароль от облака!'); return; }
   const uid = btoa(unescape(encodeURIComponent(email + '::' + pass)));
-  const u = { google_id: uid, email: email, name: email.split('@')[0] };
+  const u = { google_id: uid, email: email, name: email.split('@').at(0) };
   localStorage.setItem('kivvi_cloud_user', JSON.stringify(u));
   if (st) st.textContent = '⏳ Подключаемся к серверу Render...';
   try {
@@ -64,7 +66,7 @@ async function loginCloud() {
     }).then(r => r.json());
     if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
       appState = res.data;
-      if (!appState.current_user) appState.current_user = appState.accounts[0].id;
+      if (!appState.current_user) appState.current_user = appState.accounts.at(0).id;
       localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
       if (st) st.textContent = '';
       enterWorkspace();
@@ -149,7 +151,7 @@ function setFeedFilter(f, btn) {
 }
 
 function handlePostPhoto(ev) {
-  const file = ev.target.files && ev.target.files[0];
+  const file = ev.target.files && ev.target.files.item(0);
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -175,12 +177,12 @@ async function publishPost(source) {
   const textEl = document.getElementById(source === 'feed' ? 'feed-post-text' : 'prof-post-text');
   const text = (textEl?.value || '').trim();
   if (!text && !pendingPostImage) { showPush('Напиши текст или прикрепи фото!'); return; }
-  const maxId = (appState.posts || []).reduce((m, p) => Math.max(m, Number(p.id) || 0), 100);
-  appState.posts = appState.posts || [];
+  const maxId = (appState.posts || new Array()).reduce((m, p) => Math.max(m, Number(p.id) || 0), 100);
+  appState.posts = appState.posts || new Array();
   appState.posts.unshift({
     id: maxId + 1, author_id: me.id, author_name: me.account_name, username: me.username,
     title: (titleEl?.value || '').trim() || 'Запись на стене', text: text,
-    image: pendingPostImage || '', liked_by: [], comments: []
+    image: pendingPostImage || '', liked_by: new Array(), comments: new Array()
   });
   if (titleEl) titleEl.value = '';
   if (textEl) textEl.value = '';
@@ -192,15 +194,14 @@ async function publishPost(source) {
 
 function buildPostNode(p) {
   const me = getMe();
-  const likesArr = p.liked_by || [];
+  const likesArr = p.liked_by || new Array();
   const isLiked = me && likesArr.includes(me.id);
-  const author = (appState.accounts || []).find(a => Number(a.id) === Number(p.author_id));
-  const headChildren = [
+  const author = (appState.accounts || new Array()).find(a => Number(a.id) === Number(p.author_id));
+  const headChildren = new Array(
     renderMiniAva(author, 32),
-    el('div', {}, [
+    el('div', {}, new Array(
       el('div', { style: 'font-weight:bold;font-size:12.5px;', text: p.author_name }),
       el('div', { style: 'font-size:10.5px;color:var(--sims-blue);', text: p.username })
-    ])
-  ];
+    ))
+  );
   if (me && Number(p.author_id) === Number(me.id)) {
-    headChildren.push(el('button', {

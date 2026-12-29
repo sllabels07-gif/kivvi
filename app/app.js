@@ -8,7 +8,6 @@ let currentFriendsTab = 'friends';
 let currentTheme = localStorage.getItem('kivvi_theme') || 'default';
 let activeStickerPackId = 'basic';
 let pendingPostImage = '';
-let selectedEditTraits = [];
 let pushTimer = null;
 
 const STICKER_PACKS = [
@@ -29,235 +28,102 @@ const SIMS4_TRAITS = [
   { icon: '🐍', name: 'Ревнивый(ая)' }, { icon: '🥳', name: 'Тусовщик' }, { icon: '🧛', name: 'Вампир' }
 ];
 
-function showPush(text) {
-  const el = document.getElementById('push-toast');
-  const txt = document.getElementById('push-text');
-  if (!el || !txt) return;
-  txt.innerText = text;
-  el.classList.add('show');
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => el.classList.remove('show'), 3800);
-}
-function closeModals() {
-  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
-}
+function buildMobileUI() {
+  const root = document.getElementById('kivvi-root');
+  if (!root) return;
+  root.innerHTML = [
+    '<div id="push-toast" class="push-toast"><div style="font-size:10px;font-weight:bold;color:var(--sims-dark-blue);margin-bottom:4px;">🔔 Уведомление Kivvi</div><div id="push-text" style="font-size:13px;font-weight:bold;"></div></div>',
+    '<div class="app-shell">',
+      '<div class="top-bar">',
+        '<div class="brand-box" onclick="switchView(\'feed\')"><img src="img/logo=2.png" class="logo-img" alt="Kivvi" onerror="this.style.display=\'none\'"><span class="brand-mobile-tag">mobile</span></div>',
+        '<div>',
+          '<div class="top-utils">',
+            '<div class="icon-circle" title="Тема" onclick="cycleTheme()">🌗</div>',
+            '<div class="icon-circle" title="Магазин" onclick="openStickerShop()">🛍️</div>',
+            '<div class="icon-circle" title="Настройки" onclick="switchView(\'settings\')">⚙️</div>',
+            '<span style="cursor:pointer;" onclick="switchView(\'settings\')">Help</span> / <span style="cursor:pointer;" onclick="logoutCloud()">Sign Out</span>',
+          '</div>',
+          '<div class="search-box" onclick="openSearchModal()"><input type="text" id="top-search-input" placeholder="Поиск..." readonly><span style="font-size:10px;color:var(--sims-blue);font-weight:bold;">Search</span></div>',
+        '</div>',
+      '</div>',
 
-function getCloudUser() {
-  try { return JSON.parse(localStorage.getItem('kivvi_cloud_user') || 'null'); }
-  catch (e) { return null; }
-}
+      '<div id="screen-login">',
+        '<div class="login-card">',
+          '<img src="img/logo=2.png" style="height:56px;margin-bottom:6px;" alt="Kivvi" onerror="this.style.display=\'none\'">',
+          '<div style="margin-bottom:14px;"><span class="pill-btn primary" style="cursor:default;font-size:11px;padding:3px 12px;">☁️ Облако Kivvi 24/7 • Mobile</span></div>',
+          '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Введи почту и пароль от облака с ПК, чтобы загрузить своих симов:</p>',
+          '<input type="text" id="cloud-email" class="inp-field" placeholder="Ваш Email (например, player@mail.ru)">',
+          '<input type="password" id="cloud-pass" class="inp-field" placeholder="Пароль от облака">',
+          '<button type="button" class="pill-btn primary" style="width:100%;padding:10px;font-size:13px;" onclick="loginCloud()">☁️ Загрузить моих симов из облака</button>',
+          '<div id="login-status" style="font-size:11px;color:var(--text-muted);margin-top:8px;"></div>',
+          '<div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--sims-border);"><button type="button" class="pill-btn" onclick="openPasswordBookModal()">🔑 Блокнот паролей</button></div>',
+        '</div>',
+      '</div>',
 
-function getDmKey(uid1, uid2) {
-  const a = Number(uid1), b = Number(uid2);
-  return Math.min(a, b) + '_' + Math.max(a, b);
-}
+      '<div id="main-workspace">',
+        '<div class="workspace-body">',
+          '<aside class="left-sidebar">',
+            '<button class="pill-btn primary" onclick="switchView(\'feed\')">Лента / Главная</button>',
+            '<button class="pill-btn" onclick="openMyProfile()">Мой профиль</button>',
+            '<button class="pill-btn" onclick="setFriendsTab(\'friends\');switchView(\'friends\')">Мои друзья</button>',
+            '<button class="pill-btn" onclick="switchView(\'chat\')">Мои чаты</button>',
+            '<button class="pill-btn" onclick="setFriendsTab(\'followers\');switchView(\'friends\')">Мои подписчики</button>',
+            '<button class="pill-btn" onclick="setFriendsTab(\'blocked\');switchView(\'friends\')">Заблокированные</button>',
+          '</aside>',
 
-function getMe() {
-  if (!appState || !Array.isArray(appState.accounts)) return null;
-  return appState.accounts.find(a => Number(a.id) === Number(appState.current_user)) || appState.accounts[0] || null;
-}
+          '<div id="view-feed" class="view-panel active">',
+            '<div class="card-box" style="flex:1;">',
+              '<div class="post-composer">',
+                '<input type="text" id="feed-post-title" placeholder="Заголовок поста:">',
+                '<textarea id="feed-post-text" placeholder="Что нового произошло в городе?"></textarea>',
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">',
+                  '<label class="pill-btn" style="padding:4px 10px;font-size:11px;">📷 Фото<input type="file" accept="image/*" style="display:none;" onchange="handlePostPhoto(event)"></label>',
+                  '<span id="feed-photo-status" style="font-size:10px;color:var(--sims-blue);"></span>',
+                  '<button class="pill-btn primary" onclick="publishPost(\'feed\')">ОПУБЛИКОВАТЬ</button>',
+                '</div>',
+              '</div>',
+              '<div style="display:flex;justify-content:center;gap:6px;">',
+                '<button class="pill-btn active" id="flt-all" onclick="setFeedFilter(\'all\',this)">Все</button>',
+                '<button class="pill-btn" id="flt-friends" onclick="setFeedFilter(\'friends\',this)">Друзья</button>',
+                '<button class="pill-btn" id="flt-subs" onclick="setFeedFilter(\'subs\',this)">Подписки</button>',
+              '</div>',
+              '<div id="feed-posts-list"></div>',
+            '</div>',
+          '</div>',
 
-function renderMiniAva(u, size = 34) {
-  if (!u) return `<div class="mini-ava" style="width:${size}px;height:${size}px;">?</div>`;
-  if (u.avatar) {
-    return `<div class="mini-ava" style="width:${size}px;height:${size}px;"><img src="${u.avatar}"></div>`;
-  }
-  const ch = (u.account_name || '?').charAt(0).toUpperCase();
-  return `<div class="mini-ava" style="width:${size}px;height:${size}px;">${ch}</div>`;
-}
-
-// === ОБЛАЧНАЯ АВТОРИЗАЦИЯ И СИНХРОНИЗАЦИЯ С RENDER ===
-async function loginCloud() {
-  const email = (document.getElementById('cloud-email')?.value || '').trim().toLowerCase();
-  const pass = (document.getElementById('cloud-pass')?.value || '').trim();
-  const st = document.getElementById('login-status');
-  if (!email || !pass) {
-    showPush('⚠️ Введите Email и пароль от облака!');
-    return;
-  }
-  const uid = btoa(unescape(encodeURIComponent(email + '::' + pass)));
-  const u = { google_id: uid, email: email, name: email.split('@')[0] };
-  localStorage.setItem('kivvi_cloud_user', JSON.stringify(u));
-  if (st) st.innerText = '⏳ Подключаемся к серверу Render...';
-
-  try {
-    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(u)
-    }).then(r => r.json());
-
-    if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
-      appState = res.data;
-      if (!appState.current_user) appState.current_user = appState.accounts[0].id;
-      localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
-      if (res.updated_at) localStorage.setItem('kivvi_last_cloud_ts', String(res.updated_at));
-      if (st) st.innerText = '';
-      enterWorkspace();
-      showPush(`✅ Загружено симов: ${appState.accounts.length}`);
-    } else {
-      if (st) st.innerText = '⚠️ В облаке пока пусто. Зайди в Kivvi на ПК и нажми «Синхронизировать сейчас».';
-    }
-  } catch (e) {
-    if (st) st.innerText = '⏳ Сервер Render просыпается — нажми кнопку ещё раз через 15 секунд!';
-  }
-}
-
-async function forceCloudSync(silent = false) {
-  const u = getCloudUser();
-  if (!u || !u.google_id) return;
-  if (!silent) showPush('🔄 Обновляем данные из облака...');
-  try {
-    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(u)
-    }).then(r => r.json());
-
-    if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
-      const keepUser = appState ? appState.current_user : res.data.current_user;
-      appState = res.data;
-      if (keepUser && appState.accounts.some(a => Number(a.id) === Number(keepUser))) {
-        appState.current_user = keepUser;
-      }
-      localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
-      if (res.updated_at) localStorage.setItem('kivvi_last_cloud_ts', String(res.updated_at));
-      renderAll();
-      if (!silent) showPush('✅ Данные обновлены из облака!');
-    }
-  } catch (e) {
-    if (!silent) showPush('⏳ Облако просыпается, попробуй через 15 сек');
-  }
-}
-
-async function saveAndPushCloud() {
-  if (!appState) return;
-  localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
-  const u = getCloudUser();
-  if (!u || !u.google_id) return;
-  try {
-    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/sync_push`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ google_id: u.google_id, data: appState })
-    }).then(r => r.json());
-    if (res && res.updated_at) {
-      localStorage.setItem('kivvi_last_cloud_ts', String(res.updated_at));
-    }
-  } catch (e) {}
-}
-
-function logoutCloud() {
-  localStorage.removeItem('kivvi_cloud_user');
-  localStorage.removeItem('kivvi_cached_cloud_state');
-  appState = null;
-  const ws = document.getElementById('main-workspace');
-  const lg = document.getElementById('screen-login');
-  if (ws) ws.style.display = 'none';
-  if (lg) lg.style.display = 'flex';
-  showPush('☁️ Вы вышли из облака');
-}
-
-function enterWorkspace() {
-  const lg = document.getElementById('screen-login');
-  const ws = document.getElementById('main-workspace');
-  if (lg) lg.style.display = 'none';
-  if (ws) ws.style.display = 'flex';
-  const me = getMe();
-  if (me) {
-    viewedProfileId = me.id;
-    if (me.theme) applyTheme(me.theme, true);
-  }
-  renderAll();
-  switchView('feed');
-}
-
-// === НАВИГАЦИЯ ===
-function switchView(v) {
-  document.querySelectorAll('.view-panel').forEach(el => el.classList.remove('active'));
-  const target = document.getElementById('view-' + v);
-  if (target) target.classList.add('active');
-  renderAll();
-}
-function openMyProfile() {
-  const me = getMe();
-  if (me) viewedProfileId = me.id;
-  switchView('profile');
-}
-function openSimProfile(id) {
-  viewedProfileId = Number(id);
-  switchView('profile');
-}
-
-function renderAll() {
-  if (!appState) return;
-  renderFeed();
-  renderProfile();
-  renderSimsList();
-  renderFriendsPage();
-  renderChat();
-  renderSettings();
-}
-
-// === ЛЕНТА И ПОСТЫ ===
-function setFeedFilter(f, btn) {
-  feedFilter = f;
-  if (btn && btn.parentElement) {
-    btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  }
-  renderFeed();
-}
-
-function handlePostPhoto(ev, source) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const maxW = 640;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      pendingPostImage = canvas.toDataURL('image/jpeg', 0.8);
-      const st1 = document.getElementById('feed-photo-status');
-      const st2 = document.getElementById('prof-photo-status');
-      if (st1) st1.innerText = '📎 Фото прикреплено';
-      if (st2) st2.innerText = '📎 Фото прикреплено';
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-  ev.target.value = '';
-}
-
-async function publishPost(source) {
-  const me = getMe();
-  if (!me) return;
-  const titleEl = document.getElementById(source === 'feed' ? 'feed-post-title' : 'prof-post-title');
-  const textEl = document.getElementById(source === 'feed' ? 'feed-post-text' : 'prof-post-text');
-  const text = (textEl?.value || '').trim();
-  if (!text && !pendingPostImage) {
-    showPush('Напиши текст поста или прикрепи фото!');
-    return;
-  }
-  const title = (titleEl?.value || '').trim() || 'Запись на стене';
-  const maxId = (appState.posts || []).reduce((m, p) => Math.max(m, Number(p.id) || 0), 100);
-
-  appState.posts = appState.posts || [];
-  appState.posts.unshift({
-    id: maxId + 1,
-    author_id: me.id,
-    author_name: me.account_name,
-    username: me.username,
-    title: title,
-    text: text,
-    image: pendingPostImage || '',
-    liked_by: [],
-    comments: []
-  });
-
-  if (titleEl) titleEl.value = '';
+          '<div id="view-profile" class="view-panel">',
+            '<div class="card-box profile-left">',
+              '<div class="profile-header-box">',
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">',
+                  '<div><b id="prof-acc-name" style="font-size:14px;">Сим</b> <span id="prof-username" style="color:var(--sims-blue);font-size:12px;">@user</span></div>',
+                  '<button id="btn-edit-prof" class="pill-btn" style="padding:3px 9px;font-size:10px;" onclick="openEditProfileModal()">Редактировать</button>',
+                '</div>',
+                '<div id="prof-quote" style="font-size:11px;color:var(--text-muted);font-style:italic;margin-top:4px;">Цитата...</div>',
+              '</div>',
+              '<div class="profile-mid">',
+                '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">',
+                  '<div class="photo-placeholder" id="prof-photo-box">Фото</div>',
+                  '<div id="other-actions-row" style="display:none;flex-direction:column;gap:4px;width:100%;">',
+                    '<button class="pill-btn primary" style="padding:4px 8px;font-size:10px;" onclick="startChatWithViewed()">💬 Написать</button>',
+                    '<button class="pill-btn" style="padding:4px 8px;font-size:10px;" onclick="toggleRelation(\'friend\')">👥 Дружба</button>',
+                    '<button class="pill-btn" style="padding:4px 8px;font-size:10px;" onclick="toggleRelation(\'subscribe\')">⭐ Подписка</button>',
+                  '</div>',
+                '</div>',
+                '<div class="info-table">',
+                  '<div class="info-row"><span>Имя:</span><span id="prof-fname">-</span></div>',
+                  '<div class="info-row"><span>Фамилия:</span><span id="prof-lname">-</span></div>',
+                  '<div class="info-row"><span>Возраст:</span><span id="prof-age">-</span></div>',
+                  '<div class="info-row"><span>Город:</span><span id="prof-city">-</span></div>',
+                  '<div class="info-row"><span>Статус:</span><span style="color:#16a34a;">online</span></div>',
+                  '<div style="text-align:center;font-size:10px;color:var(--text-muted);">Черты характера</div>',
+                  '<div class="traits-row" id="prof-traits-box"></div>',
+                  '<div class="info-row"><span>Отношения:</span><span id="prof-rel">-</span></div>',
+                '</div>',
+              '</div>',
+              '<div class="bio-box"><b>О себе:</b> <span id="prof-bio">...</span></div>',
+              '<div class="pill-btn" style="width:120px;margin:0 auto;cursor:default;">Друзья</div>',
+              '<div class="friends-grid" id="prof-friends-grid"></div>',
+            '</div>',
+            '<div class="card-box profile-right">',
+              '<div id="my-post-composer" class="post-composer">',
+                '<input type="text" id="prof-post-title" placeholder="Заголовок поста:">',

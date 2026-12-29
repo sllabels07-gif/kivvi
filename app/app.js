@@ -592,4 +592,4 @@ window.addEventListener('DOMContentLoaded', () => {
     enterWorkspace();
     forceCloudSync(true);
   }
-});  
+});

@@ -1,22 +1,16 @@
 {
-  "name": "Kivvi 2007",
+  "name": "Kivvi Tablet",
   "short_name": "Kivvi",
-  "description": "Социальная сеть 2007 года для The Sims 4",
-  "start_url": "/kivvi/app/index.html",
-  "scope": "/kivvi/app/",
-  "display": "fullscreen",
+  "start_url": "./index.html",
+  "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#2889c8",
-  "theme_color": "#2889c8",
-  "lang": "ru",
-  "dir": "ltr",
-  "id": "/kivvi/app/",
+  "background_color": "#2889C8",
+  "theme_color": "#2889C8",
   "icons": [
     {
       "src": "img/logo=2.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     }
   ]
 }

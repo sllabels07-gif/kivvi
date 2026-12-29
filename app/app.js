@@ -554,6 +554,7 @@ function renderSettings() {
   document.getElementById('set-world-lore').value = s.world_lore || '';
   const me = getMe(); if (me) document.getElementById('set-sim-prompt').value = me.ai_prompt || '';
 }
+
 async function saveAllSettings() {
   if (!appState) return;
   appState.settings = appState.settings || {};

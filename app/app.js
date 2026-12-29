@@ -593,4 +593,3 @@ window.addEventListener('DOMContentLoaded', () => {
     forceCloudSync(true);
   }
 });  
-}

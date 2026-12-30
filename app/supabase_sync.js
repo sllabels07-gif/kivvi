@@ -111,7 +111,7 @@
   }
 
   async function sbLoad(uid) {
-    const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
+    const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at&_t=${Date.now()}`, {
       method: "GET",
       headers: SB_HEADERS_GET
     });

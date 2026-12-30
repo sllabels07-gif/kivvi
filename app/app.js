@@ -804,7 +804,11 @@ function renderChat() {
         className: 'contact-item' + (g.id === activeGroupId ? ' active' : ''),
         onClick: () => openGroupRoom(g.id)
       }, new Array(
-        el('div', { className: 'mini-ava', text: '👥' }),
+        (() => {
+          const av = el('div', { className: 'mini-ava' });
+          if (g.avatar) av.appendChild(el('img', { src: g.avatar })); else av.textContent = '👥';
+          return av;
+        })(),
         el('div', { style: 'flex:1;min-width:0;' }, new Array(
           el('div', { style: 'font-weight:bold;font-size:14px;', text: g.title || 'Беседа' }),
           el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? `${last.sender_name}: ${last.text}` : `Участников: ${(g.members || new Array()).length}` })

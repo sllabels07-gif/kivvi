@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import base64
 import urllib.request
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
@@ -54,7 +55,6 @@ class CloudHandler(BaseHTTPRequestHandler):
 
         db = load_db()
 
-        # 1. Вход через Google и загрузка сохранения игрока
         if self.path == "/api/cloud/login":
             uid = str(body.get("google_id", "")).strip()
             email = str(body.get("email", "")).strip()
@@ -76,7 +76,6 @@ class CloudHandler(BaseHTTPRequestHandler):
                 "data": user_rec.get("data")
             })
 
-        # 2. Сохранение базы игрока (с ПК или с планшета)
         elif self.path == "/api/cloud/sync_push":
             uid = str(body.get("google_id", "")).strip()
             client_data = body.get("data")
@@ -88,7 +87,6 @@ class CloudHandler(BaseHTTPRequestHandler):
             save_db(db)
             return self._json_response({"ok": True, "updated_at": ts})
 
-        # 3. Запрос к ИИ напрямую с планшета, когда домашний ПК выключен
         elif self.path == "/api/cloud/ai_chat":
             api_key = str(body.get("api_key", "")).strip()
             provider = str(body.get("provider", "polza")).strip().lower()
@@ -127,6 +125,8 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._json_response({"ok": True, "reply": reply})
             except Exception as e:
                 return self._json_response({"ok": False, "error": str(e)}, 500)
+
+        return self._json_response({"ok": False, "error": "Unknown route"}, 404)
 
 if __name__ == "__main__":
     print(f"Kivvi Cloud Server running on port {PORT}")

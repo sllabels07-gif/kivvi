@@ -490,15 +490,16 @@ async function sendChat() {
   const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(peer)} печатает...`;
   const sys = `Ты персонаж The Sims 4: ${peer.account_name}. Город: ${peer.city || 'Виллоу Крик'}. Черты: ${(peer.traits || new Array()).join(', ')}. О себе: ${peer.bio || ''}. Роль: ${peer.ai_prompt || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}${(appState.chat_lores && appState.chat_lores[ck]) ? 'Контекст чата: ' + appState.chat_lores[ck] + '. ' : ''}Собеседник: ${me.account_name}. Отвечай кратко и живо (1-3 предложения) от первого лица.`;
   const msgs = new Array({ role: 'system', content: sys }).concat(appState.chats[ck].slice(-6).map(m => ({ role: (m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me') ? 'user' : 'assistant', content: m.text || '' })));
-  try {
-    const res = await askAiDirect(st, msgs);
-    const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: (res && res.ok && res.reply) ? res.reply : `(Ошибка ИИ: ${res?.error || 'проверь ключ в Настройках'})`, time: ts2, date: 'Сегодня' });
-  } catch (e) {
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: '(Не удалось связаться с ИИ — проверь интернет или ключ)', time: ts });
-  } finally {
-    isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud();
-  }
+    try {
+      const fallback = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: st.api_key, provider: st.provider || 'deepseek', messages: msgs })
+      }).then(x => x.json());
+      const d3 = new Date(), ts3 = String(d3.getHours()).padStart(2,'0') + ':' + String(d3.getMinutes()).padStart(2,'0');
+      appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: (fallback && fallback.ok && fallback.reply) ? fallback.reply : `(Ошибка: ${fallback?.error || e.message})`, time: ts3, date: 'Сегодня' });
+    } catch (e2) {
+      appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: `(Ошибка сети: ${e.message})`, time: ts });
+    }
 }
 
 async function generateCityNewsPost() {

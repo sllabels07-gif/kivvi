@@ -1,3 +1,4 @@
+// kivvi-v99
 self.addEventListener("install", e => {
   self.skipWaiting();
 });

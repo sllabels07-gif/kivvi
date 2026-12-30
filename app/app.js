@@ -134,7 +134,7 @@ function switchView(v) {
   const nb = document.getElementById('nav-' + v); if (nb) nb.classList.add('active');
   if (v === 'chat') {
     document.getElementById('chat-list-screen').style.display = 'flex';
-    document.getElementById('chat-room-screen').style.display = 'none';
+    document.getElementById('chat-room-screen').style.display = document.body.classList.contains('tablet-mode') ? 'flex' : 'none';
   }
   renderAll();
 }

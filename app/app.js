@@ -777,3 +777,76 @@ async function addSimoleons(a) {
   me.simoleons = (me.simoleons || 1000) + a;
   openStickerShop(); showPush(`💰 +${a} §!`); await saveAndPushCloud();
 }
+function openChatRoom(id) {
+  activeGroupId = null;
+  activeChatUserId = Number(id);
+  const isTab = document.body.classList.contains('tablet-mode');
+  document.getElementById('chat-list-screen').style.display = isTab ? 'flex' : 'none';
+  document.getElementById('chat-room-screen').style.display = 'flex';
+  renderChat();
+}
+
+function renderChat() {
+  const me = getMe(); if (!me) return;
+  const chats = appState.chats || {};
+  const groups = Array.isArray(appState.group_chats) ? appState.group_chats : new Array();
+  const contacts = (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id) && (Number(a.id) === Number(activeChatUserId) || (Array.isArray(chats[getDmKey(me.id, a.id)]) && chats[getDmKey(me.id, a.id)].length > 0)));
+  const cList = document.getElementById('chat-contact-list');
+  if (cList) {
+    cList.innerHTML = '';
+    groups.forEach(g => {
+      const last = (g.messages || new Array()).at(-1);
+      cList.appendChild(el('div', {
+        className: 'contact-item' + (g.id === activeGroupId ? ' active' : ''),
+        onClick: () => openGroupRoom(g.id)
+      }, new Array(
+        el('div', { className: 'mini-ava', text: '👥' }),
+        el('div', { style: 'flex:1;min-width:0;' }, new Array(
+          el('div', { style: 'font-weight:bold;font-size:14px;', text: g.title || 'Беседа' }),
+          el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? `${last.sender_name}: ${last.text}` : `Участников: ${(g.members || new Array()).length}` })
+        ))
+      )));
+    });
+    if (!contacts.length && !groups.length) {
+      cList.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:20px;', text: 'Пока нет чатов и бесед' }));
+    }
+    contacts.forEach(c => {
+      const last = (chats[getDmKey(me.id, c.id)] || new Array()).at(-1);
+      cList.appendChild(el('div', {
+        className: 'contact-item' + (!activeGroupId && Number(c.id) === Number(activeChatUserId) ? ' active' : ''),
+        onClick: () => openChatRoom(c.id)
+      }, new Array(
+        renderMiniAva(c, 42),
+        el('div', { style: 'flex:1;min-width:0;' }, new Array(
+          el('div', { style: 'font-weight:bold;font-size:14px;', text: getDisplayName(c) }),
+          el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? last.text : c.username })
+        ))
+      )));
+    });
+  }
+  const msgBox = document.getElementById('chat-messages'); if (!msgBox) return;
+  if (activeGroupId) {
+    const grp = groups.find(g => g.id === activeGroupId); if (!grp) return;
+    document.getElementById('chat-target-name').textContent = '👥 ' + (grp.title || 'Беседа');
+    document.getElementById('chat-target-user').textContent = `Участников: ${(grp.members || new Array()).length}`;
+    msgBox.innerHTML = '';
+    (grp.messages || new Array()).forEach(m => {
+      const isMe = Number(m.sender_id) === Number(me.id);
+      const kids = new Array();
+      if (!isMe) kids.push(el('div', { style: 'font-size:11px;font-weight:bold;color:var(--sims-blue);margin-bottom:2px;', text: m.sender_name || 'Сим' }));
+      kids.push(el('div', { text: m.text || '' }), el('div', { style: 'font-size:10px;opacity:0.65;text-align:right;margin-top:2px;', text: m.time || '' }));
+      msgBox.appendChild(el('div', { className: 'msg-bubble ' + (isMe ? 'me' : 'them') }, kids));
+    });
+    msgBox.scrollTop = msgBox.scrollHeight;
+    return;
+  }
+  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId)); if (!peer) return;
+  document.getElementById('chat-target-name').textContent = getDisplayName(peer);
+  document.getElementById('chat-target-user').textContent = peer.username;
+  msgBox.innerHTML = '';
+  (chats[getDmKey(me.id, peer.id)] || new Array()).forEach(m => {
+    const isMe = m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me';
+    msgBox.appendChild(el('div', { className: 'msg-bubble ' + (isMe ? 'me' : 'them') }, new Array(el('div', { text: m.text || '' }), el('div', { style: 'font-size:10px;opacity:0.65;text-align:right;margin-top:2px;', text: m.time || '' }))));
+  });
+  msgBox.scrollTop = msgBox.scrollHeight;
+}

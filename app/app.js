@@ -457,25 +457,13 @@ function toggleLayoutMode() {
 
 async function askAiDirect(st, messages) {
   const key = (st.api_key || '').trim();
-  const prov = (st.provider || 'deepseek').toLowerCase();
-  let endpoint = 'https://deepseek.com';
-  let model = 'deepseek-chat';
-  if (prov === 'openai') {
-    endpoint = 'https://openai.com';
-    model = 'gpt-4o-mini';
-  } else if (prov === 'polza') {
-    endpoint = 'https://polza.ai';
-    model = 'deepseek/deepseek-chat';
-  }
-  const r = await fetch(endpoint, {
+  const prov = (st.provider || 'polza').toLowerCase();
+  const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({ model: model, messages: messages, max_tokens: 250 })
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: key, provider: prov, messages: messages })
   }).then(x => x.json());
-  if (r && r.error) return { ok: false, error: r.error.message || JSON.stringify(r.error) };
-  const txt = r && r.choices && r.choices.at(0) && r.choices.at(0).message && r.choices.at(0).message.content;
-  if (txt) return { ok: true, reply: txt.trim() };
-  return { ok: false, error: 'Пустой ответ от ИИ' };
+  return res;
 }
 
 async function sendChat() {

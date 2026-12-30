@@ -729,15 +729,6 @@ function applyTheme(t, skip = false) {
   if (!skip && appState) { const me = getMe(); if (me) me.theme = currentTheme; saveAndPushCloud(); }
 }
 function cycleTheme() { const o = new Array('default','pink','neon','leopard','dark'); applyTheme(o.at((o.indexOf(currentTheme) + 1) % o.length)); showPush('🎨 Тема изменена'); }
-
-window.addEventListener('DOMContentLoaded', () => {
-  buildMobileUI(); applyTheme(currentTheme, true);
-  if (localStorage.getItem('kivvi_layout_mode') === 'tablet') toggleLayoutMode();
-  try { const c = localStorage.getItem('kivvi_cached_cloud_state'); if (c) appState = JSON.parse(c); } catch (e) {}
-  if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
-  setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
-});
-
 async function saveContactAlias() {
   const me = getMe(); if (!me || !renameTargetId) return;
   me.contact_aliases = me.contact_aliases || {};
@@ -994,4 +985,11 @@ async function deleteCurrentChat() {
   showPush('🗑️ Чат удалён');
   await saveAndPushCloud();
 }
+window.addEventListener('DOMContentLoaded', () => {
+  buildMobileUI(); applyTheme(currentTheme, true);
+  if (localStorage.getItem('kivvi_layout_mode') === 'tablet') toggleLayoutMode();
+  try { const c = localStorage.getItem('kivvi_cached_cloud_state'); if (c) appState = JSON.parse(c); } catch (e) {}
+  if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
+  setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
+});
 }

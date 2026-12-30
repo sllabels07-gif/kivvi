@@ -118,6 +118,15 @@ async function forceCloudSync(silent = false) {
   finally { isSyncing = false; }
 }
 
+function compactStateForCloud(st) {
+  const copy = JSON.parse(JSON.stringify(st));
+  if (Array.isArray(copy.posts) && copy.posts.length > 40) copy.posts = copy.posts.slice(0, 40);
+  (copy.posts || new Array()).forEach(p => {
+    if (p.image && p.image.length > 180000) p.image = '';
+  });
+  return copy;
+}
+
 async function saveAndPushCloud() {
   if (!appState) return;
   isSyncing = true;
@@ -126,16 +135,17 @@ async function saveAndPushCloud() {
   const u = getCloudUser();
   try {
     if (u && u.google_id) {
+      const payload = compactStateForCloud(appState);
       const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/sync_push`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ google_id: u.google_id, data: appState })
+        body: JSON.stringify({ google_id: u.google_id, data: payload })
       }).then(r => r.json());
       if (res && res.ok && res.updated_at) {
         lastServerTs = Number(res.updated_at);
         localStorage.setItem('kivvi_last_server_ts', String(lastServerTs));
       }
     }
-  } catch (e) {}
+  } catch (e) { showPush('⚠️ Сервер облака просыпается, повтори через 5 сек'); }
   finally { isSyncing = false; }
 }
 function logoutCloud() {

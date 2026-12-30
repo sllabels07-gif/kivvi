@@ -52,6 +52,13 @@ function mergeStates(localSt, remoteSt) {
     const arrA = base.chats[k] || new Array(), arrB = other.chats[k] || new Array();
     if (arrB.length > arrA.length) base.chats[k] = arrB;
   });
+  const grpMap = new Map();
+  (other.group_chats || new Array()).forEach(g => grpMap.set(g.id, g));
+  (base.group_chats || new Array()).forEach(g => {
+    const prev = grpMap.get(g.id);
+    if (!prev || (g.messages || new Array()).length >= (prev.messages || new Array()).length) grpMap.set(g.id, g);
+  });
+  base.group_chats = Array.from(grpMap.values());  
   return base;
 }
 
@@ -604,13 +611,15 @@ function openNewGroupModal() {
 async function createGroupChat() {
   const me = getMe(); if (!me) return;
   const title = (document.getElementById('new-group-title')?.value || '').trim() || 'Общая беседа';
-  const checks = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(c => Number(c.value));
-  if (!checks.length) { showPush('Выбери хотя бы одного сима!'); return; }
+  const checked = Array.from(document.querySelectorAll('#new-group-members input[type="checkbox"]:checked')).map(c => Number(c.value));
+  if (!checked.length) { showPush('Выбери хотя бы одного сима!'); return; }
+  const uniqueMembers = Array.from(new Set(new Array(Number(me.id)).concat(checked)));
   appState.group_chats = appState.group_chats || new Array();
   const gid = 'grp_' + Date.now();
-  appState.group_chats.unshift({ id: gid, title: title, members: new Array(Number(me.id)).concat(checks), messages: new Array() });
-  closeModals(); openGroupRoom(gid); await saveAndPushCloud();
+  appState.group_chats.unshift({ id: gid, title: title, lore: '', members: uniqueMembers, messages: new Array() });
+  closeModals(); openGroupRoom(gid); showPush('✅ Беседа создана!'); await saveAndPushCloud();
 }
+
 
 function openGroupRoom(gid) {
   activeGroupId = gid; activeChatUserId = null;
@@ -624,15 +633,32 @@ function openNewChatModal() {
   (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id)).forEach(u => box.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;', onClick: () => { closeModals(); openChatRoom(u.id); } }, new Array(el('div', { style: 'display:flex;align-items:center;gap:10px;' }, new Array(renderMiniAva(u, 40), el('b', { text: getDisplayName(u) }))), el('span', { className: 'pill-btn primary', style: 'padding:6px 12px;', text: 'Написать' })))));
   document.getElementById('modal-new-chat').classList.add('show');
 }
-function openChatLoreModal() { const me = getMe(); if (!me || !activeChatUserId) return; document.getElementById('chat-lore-input').value = (appState.chat_lores && appState.chat_lores[getDmKey(me.id, activeChatUserId)]) || ''; document.getElementById('modal-chat-lore').classList.add('show'); }
-async function saveChatLore() { const me = getMe(); if (!me || !activeChatUserId) return; appState.chat_lores = appState.chat_lores || {}; appState.chat_lores[getDmKey(me.id, activeChatUserId)] = document.getElementById('chat-lore-input').value; closeModals(); showPush('✅ Лор сохранён!'); await saveAndPushCloud(); }
-function toggleStickerDrawer() { const d = document.getElementById('chat-sticker-drawer'); d.style.display = (d.style.display === 'none') ? 'block' : 'none'; if (d.style.display === 'block') renderStickers(); }
-function renderStickers() {
-  const me = getMe(), owned = (me && me.sticker_packs) || new Array('basic'), packs = STICKER_PACKS.filter(p => owned.includes(p.id));
-  const tabs = document.getElementById('sticker-pack-tabs'); tabs.innerHTML = '';
-  packs.forEach(p => tabs.appendChild(el('button', { className: 'pill-btn' + (p.id === activeStickerPackId ? ' primary' : ''), style: 'padding:4px 10px;font-size:12px;', text: p.name, onClick: () => { activeStickerPackId = p.id; renderStickers(); } })));
-  const cur = packs.find(p => p.id === activeStickerPackId) || STICKER_PACKS.at(0), grid = document.getElementById('sticker-grid'); grid.innerHTML = '';
-  cur.items.forEach(s => grid.appendChild(el('div', { style: 'cursor:pointer;padding:4px;', text: s, onClick: () => { document.getElementById('chat-input').value += s; } })));
+function openChatLoreModal() {
+  const me = getMe(); if (!me) return;
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+    if (!grp) return;
+    document.getElementById('chat-lore-input').value = grp.lore || '';
+    document.getElementById('modal-chat-lore').classList.add('show');
+    return;
+  }
+  if (!activeChatUserId) return;
+  document.getElementById('chat-lore-input').value = (appState.chat_lores && appState.chat_lores[getDmKey(me.id, activeChatUserId)]) || '';
+  document.getElementById('modal-chat-lore').classList.add('show');
+}
+async function saveChatLore() {
+  const me = getMe(); if (!me) return;
+  const val = document.getElementById('chat-lore-input').value;
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+    if (grp) grp.lore = val;
+    closeModals(); showPush('✅ Лор беседы сохранён!'); await saveAndPushCloud();
+    return;
+  }
+  if (!activeChatUserId) return;
+  appState.chat_lores = appState.chat_lores || {};
+  appState.chat_lores[getDmKey(me.id, activeChatUserId)] = val;
+  closeModals(); showPush('✅ Лор сохранён!'); await saveAndPushCloud();
 }
 function openStickerShop() {
   const me = getMe(); if (!me) return; if (typeof me.simoleons !== 'number') me.simoleons = 1000;

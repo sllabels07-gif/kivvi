@@ -850,3 +850,97 @@ function renderChat() {
   });
   msgBox.scrollTop = msgBox.scrollHeight;
 }
+function openChatInfoModal() {
+  const me = getMe(); if (!me) return;
+  const titleEl = document.getElementById('chat-info-title');
+  const bodyEl = document.getElementById('chat-info-body');
+  if (!titleEl || !bodyEl) return;
+  bodyEl.innerHTML = '';
+
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+    if (!grp) return;
+    titleEl.textContent = '👥 ' + (grp.title || 'Беседа');
+    const renameBtn = el('button', {
+      className: 'pill-btn',
+      style: 'width:100%;padding:7px;',
+      text: '✏️ Переименовать беседу',
+      onClick: async () => {
+        const next = prompt('Новое название беседы:', grp.title);
+        if (next && next.trim()) {
+          grp.title = next.trim();
+          closeModals(); renderChat(); await saveAndPushCloud();
+        }
+      }
+    });
+    bodyEl.appendChild(renameBtn);
+    bodyEl.appendChild(el('div', { style: 'font-size:12px;font-weight:bold;color:var(--text-muted);margin-top:4px;', text: `Участники (${(grp.members || new Array()).length}):` }));
+    const accs = appState.accounts || new Array();
+    (grp.members || new Array()).forEach(mid => {
+      const u = accs.find(a => Number(a.id) === Number(mid));
+      if (u) {
+        bodyEl.appendChild(el('div', {
+          className: 'contact-item',
+          onClick: () => { closeModals(); openSimProfile(u.id); }
+        }, new Array(
+          renderMiniAva(u, 36),
+          el('div', {}, new Array(
+            el('b', { text: getDisplayName(u) }),
+            el('div', { style: 'font-size:11px;color:var(--sims-blue);', text: u.username })
+          ))
+        )));
+      }
+    });
+    document.getElementById('modal-chat-info').classList.add('show');
+    return;
+  }
+
+  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
+  if (!peer) return;
+  titleEl.textContent = '👤 ' + getDisplayName(peer);
+  bodyEl.appendChild(el('div', { className: 'contact-item', onClick: () => { closeModals(); openSimProfile(peer.id); } }, new Array(
+    renderMiniAva(peer, 44),
+    el('div', {}, new Array(
+      el('b', { text: peer.account_name }),
+      el('div', { style: 'font-size:12px;color:var(--sims-blue);', text: `${peer.username} • ${peer.city || 'Виллоу Крик'}` })
+    ))
+  )));
+  bodyEl.appendChild(el('button', {
+    className: 'pill-btn',
+    style: 'width:100%;',
+    text: '✏️ Записать контакт (переименовать)',
+    onClick: () => { closeModals(); openRenameContactModal(); }
+  }));
+  document.getElementById('modal-chat-info').classList.add('show');
+}
+
+async function clearChatHistory() {
+  const me = getMe(); if (!me) return;
+  if (!confirm('Очистить всю историю сообщений в этом чате?')) return;
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+    if (grp) grp.messages = new Array();
+  } else if (activeChatUserId) {
+    const ck = getDmKey(me.id, activeChatUserId);
+    if (appState.chats) appState.chats[ck] = new Array();
+  }
+  renderChat();
+  showPush('🧹 История очищена');
+  await saveAndPushCloud();
+}
+
+async function deleteCurrentChat() {
+  const me = getMe(); if (!me) return;
+  if (!confirm('Удалить этот чат из списка?')) return;
+  if (activeGroupId) {
+    appState.group_chats = (appState.group_chats || new Array()).filter(g => g.id !== activeGroupId);
+    activeGroupId = null;
+  } else if (activeChatUserId) {
+    const ck = getDmKey(me.id, activeChatUserId);
+    if (appState.chats) delete appState.chats[ck];
+    activeChatUserId = null;
+  }
+  closeChatRoom();
+  showPush('🗑️ Чат удалён');
+  await saveAndPushCloud();
+}

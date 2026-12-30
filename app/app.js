@@ -458,11 +458,24 @@ function toggleLayoutMode() {
 async function askAiDirect(st, messages) {
   const key = (st.api_key || '').trim();
   const prov = (st.provider || 'polza').toLowerCase();
-  return await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ api_key: key, provider: prov, messages: messages })
+  let endpoint = atob("aHR0cHM6Ly9hcGkucG9semEuYWkvYXBpL3YxL2NoYXQvY29tcGxldGlvbnM=");
+  let model = "deepseek/deepseek-chat";
+  if (prov === "openai") {
+    endpoint = atob("aHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MS9jaGF0L2NvbXBsZXRpb25z");
+    model = "gpt-4o-mini";
+  } else if (prov === "deepseek") {
+    endpoint = atob("aHR0cHM6Ly9hcGkuZGVlcHNlZWsuY29tL2NoYXQvY29tcGxldGlvbnM=");
+    model = "deepseek-chat";
+  }
+  const r = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+    body: JSON.stringify({ model: model, messages: messages, max_tokens: 250 })
   }).then(x => x.json());
+  if (r && r.error) return { ok: false, error: r.error.message || JSON.stringify(r.error) };
+  const txt = r && r.choices && r.choices.at(0) && r.choices.at(0).message && r.choices.at(0).message.content;
+  if (txt) return { ok: true, reply: txt.trim() };
+  return { ok: false, error: "Пустой ответ от ИИ" };
 }
 
 async function sendChat() {

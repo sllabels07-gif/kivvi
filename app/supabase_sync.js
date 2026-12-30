@@ -1,6 +1,6 @@
 (function () {
   const SB_URL = atob("aHR0cHM6Ly94bGRwbXdzc2ZlendxdnNsbW95eS5zdXBhYmFzZS5jby9yZXN0L3YxL2tpdnZpX3NhdmVz");
-  const SB_KEY = "sb_publishable_B_o_x6NJRn97cDzDwLPxPg_CJ1MV6C_";
+  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhsZHBtd3NzZmV6d3F2c2xtb3l5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzI1NDYsImV4cCI6MjExNDIwODU0Nn0.7F7x4Trnfn0wWvFAxHi25kn8xc1dHa1cc7k0bFR0408";
   const SB_HEADERS = {
     "apikey": SB_KEY,
     "Content-Type": "application/json",

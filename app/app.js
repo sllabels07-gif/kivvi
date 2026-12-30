@@ -440,7 +440,11 @@ function renderChat() {
     groups.filter(g => (g.members || new Array()).map(Number).includes(Number(me.id))).forEach(g => {
       const last = (g.messages || new Array()).at(-1);
       cList.appendChild(el('div', { className: 'contact-item' + (g.id === activeGroupId ? ' active' : ''), onClick: () => openGroupRoom(g.id) }, new Array(
-        el('div', { className: 'mini-ava', text: '👥' }),
+        (() => {
+          const av = el('div', { className: 'mini-ava' });
+          if (g.avatar) av.appendChild(el('img', { src: g.avatar })); else av.textContent = '👥';
+          return av;
+        })(),
         el('div', { style: 'flex:1;min-width:0;' }, new Array(
           el('div', { style: 'font-weight:bold;font-size:14px;', text: g.title }),
           el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? `${last.sender_name}: ${last.text}` : `Участников: ${(g.members || new Array()).length}` })
@@ -874,6 +878,31 @@ function openChatInfoModal() {
       }
     });
     bodyEl.appendChild(renameBtn);
+    const avaFileInp = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      style: 'display:none;',
+      onChange: ev => {
+        const file = ev.target.files && ev.target.files.item(0);
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = e => {
+          const img = new Image();
+          img.onload = async () => {
+            const c = document.createElement('canvas');
+            c.width = 180; c.height = 180;
+            const ctx = c.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 180, 180);
+            grp.avatar = c.toDataURL('image/jpeg', 0.82);
+            closeModals(); renderChat(); showPush('🖼️ Аватарка беседы обновлена!'); await saveAndPushCloud();
+          };
+          img.src = e.target.result;
+        };
+        r.readAsDataURL(file);
+      }
+    });
+    bodyEl.appendChild(el('label', { className: 'pill-btn primary', style: 'width:100%;padding:7px;' }, new Array('🖼️ Изменить аватарку беседы', avaFileInp)));    
     bodyEl.appendChild(el('div', { style: 'font-size:12px;font-weight:bold;color:var(--text-muted);margin-top:4px;', text: `Участники (${(grp.members || new Array()).length}):` }));
     const accs = appState.accounts || new Array();
     (grp.members || new Array()).forEach(mid => {

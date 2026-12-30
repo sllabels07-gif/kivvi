@@ -195,9 +195,9 @@ function buildMobileUI() {
 
   const chatPanel = el('div', { id: 'view-chat', className: 'view-panel' }, new Array(
     el('div', { className: 'card-box chat-contacts' }, new Array(
-      el('div', { style: 'display:flex;gap:5px;align-items:center;' }, new Array(
-        el('div', { className: 'pill-btn', style: 'flex:1;cursor:default;', text: 'Чаты' }),
-        el('button', { className: 'pill-btn primary', text: '✉️', onClick: openNewChatModal })
+      el('div', { style: 'display:flex;flex-direction:column;gap:5px;' }, new Array(
+        el('div', { className: 'pill-btn', style: 'width:100%;cursor:default;', text: '💬 Мои чаты' }),
+        el('button', { className: 'pill-btn primary', style: 'width:100%;padding:5px 8px;font-size:11px;', text: '➕ Записать контакт', onClick: openNewChatModal })
       )),
       el('div', { id: 'chat-contact-list' })
     )),

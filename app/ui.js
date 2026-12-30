@@ -297,4 +297,9 @@ function buildMobileUI() {
       el('button', { className: 'pill-btn primary', style: 'flex:1;', text: 'Создать', onClick: createGroupChat })
     ))
   )));  
+  root.appendChild(makeModal('modal-chat-info', new Array(
+    el('h3', { id: 'chat-info-title', style: 'text-align:center;margin-bottom:8px;', text: 'ℹ️ Информация о чате' }),
+    el('div', { id: 'chat-info-body', style: 'display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;' }),
+    el('button', { className: 'pill-btn', style: 'width:100%;margin-top:10px;', text: 'Закрыть', onClick: closeModals })
+  )));  
 }    

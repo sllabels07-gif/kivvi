@@ -404,13 +404,15 @@ function renderFriendsPage() {
 
 function openChatRoom(id) {
   activeChatUserId = Number(id);
-  document.getElementById('chat-list-screen').style.display = 'none';
+  const isTab = document.body.classList.contains('tablet-mode');
+  document.getElementById('chat-list-screen').style.display = isTab ? 'flex' : 'none';
   document.getElementById('chat-room-screen').style.display = 'flex';
   renderChat();
 }
 function closeChatRoom() {
+  const isTab = document.body.classList.contains('tablet-mode');
   document.getElementById('chat-list-screen').style.display = 'flex';
-  document.getElementById('chat-room-screen').style.display = 'none';
+  document.getElementById('chat-room-screen').style.display = isTab ? 'flex' : 'none';
   renderChat();
 }
 function renderChat() {

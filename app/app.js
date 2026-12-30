@@ -364,7 +364,6 @@ async function saveProfileEdit() {
   me.relationship = document.getElementById('edit-rel').value; me.bio = document.getElementById('edit-bio').value;
   closeModals(); renderAll(); showPush('✅ Профиль обновлён!'); await saveAndPushCloud();
 }
-
 function renderSimsList() {
   const box = document.getElementById('all-sims-list'); if (!box) return; box.innerHTML = '';
   (appState.accounts || new Array()).forEach(a => box.appendChild(el('div', { className: 'friend-tile', style: 'padding:10px;', onClick: () => openSimProfile(a.id) }, new Array(el('div', { style: 'display:flex;justify-content:center;' }, new Array(renderMiniAva(a, 42))), el('div', { style: 'margin-top:5px;font-size:12px;', text: a.account_name }), el('div', { style: 'font-size:10px;color:var(--text-muted);', text: a.city || 'Виллоу Крик' })))));
@@ -413,7 +412,51 @@ function renderFriendsPage() {
     ))));
   }
 }
+function setFriendsTab(tab) {
+  currentFriendsTab = tab;
+  new Array('friends','followers','subs','blocked').forEach(t => { const b = document.getElementById('ftab-' + t); if (b) b.className = (t === tab) ? 'pill-btn primary' : 'pill-btn'; });
+  updateSidebarActive(tab === 'followers' ? 'followers' : (tab === 'blocked' ? 'blocked' : 'friends'));
+  renderFriendsPage();
+}
 
+function renderFriendsPage() {
+  const me = getMe(), box = document.getElementById('friends-center-list'); if (!me || !box) return; box.innerHTML = '';
+  const titles = { friends: 'Мои друзья', followers: 'Подписчики', subs: 'Мои подписки', blocked: 'Чёрный список' };
+  const tEl = document.getElementById('friends-center-title'); if (tEl) tEl.textContent = titles[currentFriendsTab] || 'Мои друзья';
+  let ids = me.friends || new Array();
+  if (currentFriendsTab === 'subs') ids = me.subscriptions || new Array();
+  else if (currentFriendsTab === 'blocked') ids = me.blocked || new Array();
+  else if (currentFriendsTab === 'followers') ids = (appState.accounts || new Array()).filter(a => a.id !== me.id && (a.subscriptions || new Array()).includes(me.id)).map(a => a.id);
+  const users = (appState.accounts || new Array()).filter(a => ids.includes(a.id));
+  if (!users.length) box.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:16px;font-size:12px;', text: 'В этом разделе пока никого нет' }));
+  else users.forEach(u => box.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;', onClick: () => openSimProfile(u.id) }, new Array(el('div', { style: 'display:flex;align-items:center;gap:8px;' }, new Array(renderMiniAva(u, 34), el('div', {}, new Array(el('b', { text: u.account_name }), el('div', { style: 'font-size:10px;color:var(--text-muted);', text: u.username }))))), el('button', { className: 'pill-btn', text: '💬 Чат', onClick: e => { e.stopPropagation(); activeChatUserId = u.id; switchView('chat'); } })))));
+
+  const inBox = document.getElementById('friends-in-requests'), outBox = document.getElementById('friends-out-requests');
+  const inIds = me.friend_requests_in || new Array(), outIds = me.friend_requests_out || new Array();
+  const inTitle = document.getElementById('req-in-title'); if (inTitle) inTitle.textContent = `📩 Входящие заявки (${inIds.length})`;
+  const outTitle = document.getElementById('req-out-title'); if (outTitle) outTitle.textContent = `⏳ Отправленные (${outIds.length})`;
+  if (inBox) {
+    inBox.innerHTML = '';
+    const inUsers = (appState.accounts || new Array()).filter(a => inIds.includes(a.id));
+    if (!inUsers.length) inBox.appendChild(el('div', { style: 'font-size:11px;color:var(--text-muted);text-align:center;padding:8px;', text: 'Новых заявок нет' }));
+    else inUsers.forEach(u => inBox.appendChild(el('div', { className: 'contact-item', style: 'flex-direction:column;align-items:stretch;gap:6px;' }, new Array(
+      el('div', { style: 'display:flex;align-items:center;gap:7px;cursor:pointer;', onClick: () => openSimProfile(u.id) }, new Array(renderMiniAva(u, 28), el('b', { style: 'font-size:11.5px;', text: u.account_name }))),
+      el('div', { style: 'display:flex;gap:5px;' }, new Array(
+        el('button', { className: 'pill-btn primary', style: 'flex:1;padding:3px 6px;font-size:10px;', text: '✅ Принять', onClick: () => acceptFriendRequest(u.id) }),
+        el('button', { className: 'pill-btn', style: 'flex:1;padding:3px 6px;font-size:10px;', text: '✖ Отклонить', onClick: () => declineFriendRequest(u.id) })
+      ))
+    ))));
+  }
+  if (outBox) {
+    outBox.innerHTML = '';
+    const outUsers = (appState.accounts || new Array()).filter(a => outIds.includes(a.id));
+    if (!outUsers.length) outBox.appendChild(el('div', { style: 'font-size:11px;color:var(--text-muted);text-align:center;padding:8px;', text: 'Нет отправленных заявок' }));
+    else outUsers.forEach(u => outBox.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;' }, new Array(
+      el('span', { style: 'font-size:11px;font-weight:bold;cursor:pointer;', text: u.account_name, onClick: () => openSimProfile(u.id) }),
+      el('button', { className: 'pill-btn', style: 'padding:2px 7px;font-size:10px;', text: 'Отменить', onClick: () => sendFriendRequest(u.id) })
+    ))));
+  }
+}
 function renderChat() {
   const me = getMe(); if (!me) return;
   const chats = appState.chats || {};

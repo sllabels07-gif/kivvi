@@ -443,26 +443,37 @@ function renderChat() {
   });
   msgBox.scrollTop = msgBox.scrollHeight;
 }
+function toggleLayoutMode() {
+  const isTab = document.body.classList.toggle('tablet-mode');
+  localStorage.setItem('kivvi_layout_mode', isTab ? 'tablet' : 'mobile');
+  const btn = document.getElementById('btn-layout-mode');
+  if (btn) btn.textContent = isTab ? '📱' : '💻';
+  const tag = document.querySelector('.brand-mobile-tag');
+  if (tag) tag.textContent = isTab ? 'tablet' : 'mobile';
+  showPush(isTab ? '💻 Включён режим Планшета' : '📱 Включён режим Телефона');
+}
+
 async function askAiDirect(st, messages) {
   const key = (st.api_key || '').trim();
   const prov = (st.provider || 'deepseek').toLowerCase();
   let endpoint = 'https://deepseek.com';
   let model = 'deepseek-chat';
-  if (prov === 'openai') { endpoint = 'https://openai.com'; model = 'gpt-4o-mini'; }
-  else if (prov === 'polza') { endpoint = 'https://polza.ai'; model = 'deepseek/deepseek-chat'; }
-  try {
-    const r = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-      body: JSON.stringify({ model: model, messages: messages, max_tokens: 220 })
-    }).then(x => x.json());
-    const txt = r && r.choices && r.choices.at(0) && r.choices.at(0).message && r.choices.at(0).message.content;
-    if (txt) return { ok: true, reply: txt.trim() };
-  } catch (e) {}
-  return await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ api_key: key, provider: prov, messages: messages })
+  if (prov === 'openai') {
+    endpoint = 'https://openai.com';
+    model = 'gpt-4o-mini';
+  } else if (prov === 'polza') {
+    endpoint = 'https://polza.ai';
+    model = 'deepseek/deepseek-chat';
+  }
+  const r = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model: model, messages: messages, max_tokens: 250 })
   }).then(x => x.json());
+  if (r && r.error) return { ok: false, error: r.error.message || JSON.stringify(r.error) };
+  const txt = r && r.choices && r.choices.at(0) && r.choices.at(0).message && r.choices.at(0).message.content;
+  if (txt) return { ok: true, reply: txt.trim() };
+  return { ok: false, error: 'Пустой ответ от ИИ' };
 }
 
 async function sendChat() {

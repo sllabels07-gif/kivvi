@@ -53,14 +53,20 @@ function mergeStates(localSt, remoteSt) {
     if (arrB.length > arrA.length) base.chats[k] = arrB;
   });
   const grpMap = new Map();
-  (other.group_chats || new Array()).forEach(g => grpMap.set(g.id, g));
+  (other.group_chats || new Array()).forEach(g => grpMap.set(String(g.id), g));
   (base.group_chats || new Array()).forEach(g => {
-    const prev = grpMap.get(g.id);
-    if (!prev || (g.messages || new Array()).length >= (prev.messages || new Array()).length) grpMap.set(g.id, g);
+    const prev = grpMap.get(String(g.id));
+    if (!prev) {
+      grpMap.set(String(g.id), g);
+    } else {
+      const winner = (g.messages || new Array()).length >= (prev.messages || new Array()).length ? g : prev;
+      winner.avatar = g.avatar || prev.avatar || '';
+      if (g.title && g.title !== 'Общая беседа') winner.title = g.title;
+      else if (prev.title) winner.title = prev.title;
+      grpMap.set(String(g.id), winner);
+    }
   });
-  base.group_chats = Array.from(grpMap.values());  
-  return base;
-}
+  base.group_chats = Array.from(grpMap.values());
 
 async function loginCloud() {
   const email = (document.getElementById('cloud-email')?.value || '').trim().toLowerCase();

@@ -458,18 +458,11 @@ function toggleLayoutMode() {
 async function askAiDirect(st, messages) {
   const key = (st.api_key || '').trim();
   const prov = (st.provider || 'polza').toLowerCase();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
-  try {
-    return await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: key, provider: prov, messages: messages }),
-      signal: ctrl.signal
-    }).then(x => x.json());
-  } finally {
-    clearTimeout(timer);
-  }
+  return await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: key, provider: prov, messages: messages })
+  }).then(x => x.json());
 }
 
 async function sendChat() {

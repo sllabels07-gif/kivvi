@@ -40,6 +40,7 @@ function buildMobileUI() {
       logoTop,
       el('span', { className: 'brand-mobile-tag', text: 'mobile' })
     )),
+    el('div', { className: 'top-utils' }, new Array(
       el('div', { className: 'icon-circle', id: 'btn-layout-mode', title: 'Телефон / Планшет', text: '💻', onClick: toggleLayoutMode }),
       el('div', { className: 'icon-circle', title: 'Поиск', text: '🔍', onClick: () => openSearchModal('') }),
       el('div', { className: 'icon-circle', title: 'Обновить облако', text: '🔄', onClick: () => forceCloudSync(false) }),

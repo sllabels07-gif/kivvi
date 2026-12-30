@@ -1,5 +1,5 @@
 (function () {
-  const SB_URL = ("https://kivvi-sync.yucheisa90.workers.dev/rest/v1/kivvi_saves");
+  const SB_URL = "https://" + "kivvi-sync.yucheisa90.workers.dev/rest/v1/kivvi_saves";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhsZHBtd3NzZmV6d3F2c2xtb3l5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzI1NDYsImV4cCI6MjExNDIwODU0Nn0.7F7x4Trnfn0wWvFAxHi25kn8xc1dHa1cc7k0bFR0408";
   const SB_HEADERS_GET = {
     "apikey": SB_KEY,

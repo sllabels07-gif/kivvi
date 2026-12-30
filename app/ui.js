@@ -93,6 +93,10 @@ function buildMobileUI() {
         el('div', { style: 'font-size:11px;font-weight:bold;color:var(--sims-dark-blue);margin-bottom:6px;', text: '👥 Возможные друзья' }),
         el('div', { id: 'feed-suggestions-list', style: 'display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;' })
       )),
+      el('div', { style: 'display:flex;justify-content:space-between;align-items:center;background:var(--inner-bg);border:1px solid var(--sims-border);border-radius:10px;padding:7px 10px;' }, new Array(
+        el('span', { style: 'font-size:11.5px;font-weight:bold;color:var(--sims-dark-blue);', text: '📰 Жизнь городка онлайн' }),
+        el('button', { className: 'pill-btn primary', style: 'padding:4px 10px;font-size:11px;', text: '✨ Новая сплетня / событие', onClick: generateCityNewsPost })
+      )),      
       el('div', { className: 'post-composer' }, new Array(
         el('input', { type: 'text', id: 'feed-post-title', placeholder: 'Заголовок поста:' }),
         el('textarea', { id: 'feed-post-text', placeholder: 'Что нового произошло в городе?' }),

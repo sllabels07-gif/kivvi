@@ -203,13 +203,15 @@
       try {
         const res = await origFetch(input, init);
         if (url.includes("/api/save") && init && init.body) {
-          const uid = getSavedUserId();
-          if (uid) {
-            const parsed = typeof init.body === "string" ? JSON.parse(init.body) : null;
-            if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
-              sbSave(uid, parsed);
+          try {
+            const uid = getSavedUserId();
+            if (uid && (Date.now() - lastKnownUpdated > 3000)) {
+              const parsed = typeof init.body === "string" ? JSON.parse(init.body) : null;
+              if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+                sbSave(uid, parsed);
+              }
             }
-          }
+          } catch (e) {}
         }
         return res;
       } catch (err) {

@@ -17,6 +17,7 @@
   let lastKnownUpdated = Number(localStorage.getItem("kivvi_sb_updated") || 0);
   let sbBusy = false;
   let saveInProgress = false;
+  let cloudSaveTimer = null;
 
   function getSavedUserId() {
     try {
@@ -25,6 +26,18 @@
     } catch (e) {
       return "";
     }
+  }
+
+  function scheduleCloudSave() {
+    const uid = getSavedUserId();
+    if (!uid) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => {
+      const st = window.appState || (typeof appState !== "undefined" ? appState : null);
+      if (st && Array.isArray(st.accounts) && st.accounts.length > 0) {
+        sbSave(uid, st);
+      }
+    }, 800);
   }
 
   function compressDataUrl(dataUrl, maxSide = 550, quality = 0.72) {
@@ -131,9 +144,11 @@
       if (r && r.ok) {
         lastKnownUpdated = ts;
         localStorage.setItem("kivvi_sb_updated", String(ts));
+        localStorage.setItem("kivvi_cached_cloud_state", JSON.stringify(clean));
         console.log("[Kivvi Sync] ✅ Успешно сохранено в Supabase!");
       } else {
-        console.error("[Kivvi Sync] ❌ Ошибка сохранения в Supabase:", r ? r.status : "нет ответа");
+        const errText = r ? await r.text().catch(() => "") : "";
+        console.error("[Kivvi Sync] ❌ Ошибка сохранения в Supabase:", r ? r.status : "нет ответа", errText);
       }
       return ts;
     } catch (err) {
@@ -147,20 +162,7 @@
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
 
-    if (url.includes("/api/save") && init && init.body) {
-      const res = await origFetch(input, init);
-      try {
-        const uid = getSavedUserId();
-        if (uid) {
-          const parsed = typeof init.body === "string" ? JSON.parse(init.body) : null;
-          if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
-            sbSave(uid, parsed);
-          }
-        }
-      } catch (e) {}
-      return res;
-    }
-
+    // Перехват входа в облако
     if (url.includes("/api/cloud/login")) {
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
@@ -181,6 +183,7 @@
       }
     }
 
+    // Перехват принудительной отправки
     if (url.includes("/api/cloud/sync_push")) {
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
@@ -192,6 +195,32 @@
         });
       } catch (e) {
         return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500 });
+      }
+    }
+
+    // Перехват запросов к локальному ПК-серверу (127.0.0.1:8765)
+    if (url.includes("127.0.0.1:8765/api/") || url.startsWith("/api/")) {
+      try {
+        const res = await origFetch(input, init);
+        if (url.includes("/api/save") && init && init.body) {
+          const uid = getSavedUserId();
+          if (uid) {
+            const parsed = typeof init.body === "string" ? JSON.parse(init.body) : null;
+            if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+              sbSave(uid, parsed);
+            }
+          }
+        }
+        return res;
+      } catch (err) {
+        // Если ПК-сервер выключен (веб/планшет), сохраняем изменения напрямую в Supabase!
+        if (!url.includes("check_ingame_talk") && !url.includes("get_state")) {
+          scheduleCloudSave();
+        }
+        return new Response(JSON.stringify({ ok: true, offline_cloud: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
       }
     }
 

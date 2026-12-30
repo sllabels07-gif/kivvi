@@ -72,8 +72,8 @@ async function forceCloudSync(silent = false) {
       if (oldJson !== newJson) {
         appState = res.data;
         localStorage.setItem('kivvi_cached_cloud_state', newJson);
-        const activeInp = document.activeElement;
-        if (!activeInp || (activeInp.tagName !== 'INPUT' && activeInp.tagName !== 'TEXTAREA')) renderAll();
+        const activeEl = document.activeElement;
+        if (!activeEl || (activeEl.tagName !== 'INPUT' && activeEl.tagName !== 'TEXTAREA' && activeEl.tagName !== 'SELECT')) renderAll();
       }
       if (!silent) showPush('✅ Синхронизировано с ПК!');
     }
@@ -107,9 +107,16 @@ function enterWorkspace() {
   if (me) { viewedProfileId = me.id; if (me.theme) applyTheme(me.theme, true); }
   renderAll(); switchView('feed');
 }
+function updateSidebarActive(key) {
+  document.querySelectorAll('.left-sidebar .pill-btn').forEach(b => b.classList.remove('primary'));
+  const elBtn = document.getElementById('snav-' + key);
+  if (elBtn) elBtn.classList.add('primary');
+}
 function switchView(v) {
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   const t = document.getElementById('view-' + v); if (t) t.classList.add('active');
+  if (v === 'friends') updateSidebarActive(currentFriendsTab === 'followers' ? 'followers' : (currentFriendsTab === 'blocked' ? 'blocked' : 'friends'));
+  else updateSidebarActive(v);
   renderAll();
 }
 function openMyProfile() { const me = getMe(); if (me) viewedProfileId = me.id; switchView('profile'); }
@@ -118,7 +125,7 @@ function renderAll() {
   if (!appState) return;
   const me = getMe();
   const inReqs = (me && Array.isArray(me.friend_requests_in)) ? me.friend_requests_in : new Array();
-  const navBtn = document.getElementById('nav-friends-btn');
+  const navBtn = document.getElementById('snav-friends');
   if (navBtn) navBtn.textContent = inReqs.length ? `Мои друзья (+${inReqs.length})` : 'Мои друзья';
   renderFeed(); renderProfile(); renderSimsList(); renderFriendsPage(); renderChat(); renderSettings();
 }
@@ -227,6 +234,36 @@ function renderFeed() {
   const box = document.getElementById('feed-posts-list'); if (!box) return; box.innerHTML = '';
   if (!posts.length) box.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:16px;font-size:12px;', text: 'В ленте пока пусто' }));
   else posts.forEach(p => box.appendChild(buildPostNode(p)));
+
+  const evBox = document.getElementById('feed-events-list');
+  if (evBox) {
+    evBox.innerHTML = '';
+    const events = (Array.isArray(appState.events) && appState.events.length) ? appState.events : new Array(
+      { title: '🎉 Городская вечеринка', place: 'Паб "У Пеппер"', status: 'Активно / Скоро' },
+      { title: '🎪 Фестиваль в Сан-Мишуно', place: 'Площадь специй', status: 'Активно / Скоро' }
+    );
+    events.slice(0, 5).forEach(ev => {
+      evBox.appendChild(el('div', { className: 'event-card' }, new Array(
+        el('div', { style: 'font-weight:bold;font-size:11.5px;color:var(--sims-dark-blue);word-break:break-word;', text: ev.title || ev.name || 'Событие' }),
+        el('div', { style: 'font-size:10px;color:var(--text-muted);margin:3px 0 6px;', text: `${ev.place || ev.location || 'Виллоу Крик'} • ${ev.status || 'Активно / Скоро'}` }),
+        el('button', { className: 'pill-btn primary', style: 'width:100%;padding:4px 8px;font-size:10.5px;', text: 'Перейти →', onClick: () => showPush(`📍 Событие: ${ev.title || ev.name || 'Мероприятие'}`) })
+      )));
+    });
+  }
+  const topBox = document.getElementById('feed-top-users');
+  if (topBox) {
+    topBox.innerHTML = '';
+    const counts = {};
+    (appState.posts || new Array()).forEach(p => { counts[p.author_id] = (counts[p.author_id] || 0) + 1; });
+    const ranked = (appState.accounts || new Array()).slice().sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).slice(0, 5);
+    ranked.forEach((u, idx) => {
+      const c = counts[u.id] || 0;
+      topBox.appendChild(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:11px;cursor:pointer;', onClick: () => openSimProfile(u.id) }, new Array(
+        el('span', { style: 'font-weight:bold;', text: `${idx + 1}. ${u.account_name} ${idx === 0 ? '👑' : '⭐'}` }),
+        el('span', { style: 'color:var(--sims-blue);font-weight:bold;', text: `${c} п.` })
+      )));
+    });
+  }
 }
 
 function renderProfile() {
@@ -244,7 +281,7 @@ function renderProfile() {
   const tBox = document.getElementById('prof-traits-box'); tBox.innerHTML = '';
   (Array.isArray(u.traits) ? u.traits : new Array()).forEach(tn => { const f = SIMS4_TRAITS.find(x => x.name === tn); tBox.appendChild(el('div', { className: 'trait-box', title: tn, text: f ? f.icon : '✨' })); });
   document.getElementById('btn-edit-prof').style.display = isMe ? 'inline-flex' : 'none';
-    document.getElementById('my-post-composer').style.display = isMe ? 'block' : 'none';
+  document.getElementById('my-post-composer').style.display = isMe ? 'block' : 'none';
   document.getElementById('other-actions-row').style.display = isMe ? 'none' : 'flex';
   if (!isMe && me) {
     const isFr = (me.friends || new Array()).includes(u.id);
@@ -310,8 +347,7 @@ async function toggleRelation(act) {
   if (act === 'subscribe') { me.subscriptions = me.subscriptions.includes(tid) ? me.subscriptions.filter(x => x !== tid) : me.subscriptions.concat(tid); showPush('Подписка обновлена'); }
   else if (act === 'block') { me.blocked = me.blocked.includes(tid) ? me.blocked.filter(x => x !== tid) : me.blocked.concat(tid); showPush('Чёрный список обновлён'); }
   renderAll(); await saveAndPushCloud();
-}
-
+}      
 function openEditProfileModal() {
   const me = getMe(); if (!me) return;
   document.getElementById('edit-first-name').value = me.first_name || ''; document.getElementById('edit-last-name').value = me.last_name || '';
@@ -333,6 +369,51 @@ function renderSimsList() {
   const box = document.getElementById('all-sims-list'); if (!box) return; box.innerHTML = '';
   (appState.accounts || new Array()).forEach(a => box.appendChild(el('div', { className: 'friend-tile', style: 'padding:10px;', onClick: () => openSimProfile(a.id) }, new Array(el('div', { style: 'display:flex;justify-content:center;' }, new Array(renderMiniAva(a, 42))), el('div', { style: 'margin-top:5px;font-size:12px;', text: a.account_name }), el('div', { style: 'font-size:10px;color:var(--text-muted);', text: a.city || 'Виллоу Крик' })))));
 }
+function setFriendsTab(tab) {
+  currentFriendsTab = tab;
+  new Array('friends','followers','subs','blocked').forEach(t => { const b = document.getElementById('ftab-' + t); if (b) b.className = (t === tab) ? 'pill-btn primary' : 'pill-btn'; });
+  updateSidebarActive(tab === 'followers' ? 'followers' : (tab === 'blocked' ? 'blocked' : 'friends'));
+  renderFriendsPage();
+}
+function renderFriendsPage() {
+  const me = getMe(), box = document.getElementById('friends-center-list'); if (!me || !box) return; box.innerHTML = '';
+  const titles = { friends: 'Мои друзья', followers: 'Подписчики', subs: 'Мои подписки', blocked: 'Чёрный список' };
+  const tEl = document.getElementById('friends-center-title'); if (tEl) tEl.textContent = titles[currentFriendsTab] || 'Мои друзья';
+  let ids = me.friends || new Array();
+  if (currentFriendsTab === 'subs') ids = me.subscriptions || new Array();
+  else if (currentFriendsTab === 'blocked') ids = me.blocked || new Array();
+  else if (currentFriendsTab === 'followers') ids = (appState.accounts || new Array()).filter(a => a.id !== me.id && (a.subscriptions || new Array()).includes(me.id)).map(a => a.id);
+  const users = (appState.accounts || new Array()).filter(a => ids.includes(a.id));
+  if (!users.length) box.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:16px;font-size:12px;', text: 'В этом разделе пока никого нет' }));
+  else users.forEach(u => box.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;', onClick: () => openSimProfile(u.id) }, new Array(el('div', { style: 'display:flex;align-items:center;gap:8px;' }, new Array(renderMiniAva(u, 34), el('div', {}, new Array(el('b', { text: u.account_name }), el('div', { style: 'font-size:10px;color:var(--text-muted);', text: u.username }))))), el('button', { className: 'pill-btn', text: '💬 Чат', onClick: e => { e.stopPropagation(); activeChatUserId = u.id; switchView('chat'); } })))));
+
+  const inBox = document.getElementById('friends-in-requests'), outBox = document.getElementById('friends-out-requests');
+  const inIds = me.friend_requests_in || new Array(), outIds = me.friend_requests_out || new Array();
+  const inTitle = document.getElementById('req-in-title'); if (inTitle) inTitle.textContent = `📩 Входящие заявки (${inIds.length})`;
+  const outTitle = document.getElementById('req-out-title'); if (outTitle) outTitle.textContent = `⏳ Отправленные (${outIds.length})`;
+  if (inBox) {
+    inBox.innerHTML = '';
+    const inUsers = (appState.accounts || new Array()).filter(a => inIds.includes(a.id));
+    if (!inUsers.length) inBox.appendChild(el('div', { style: 'font-size:11px;color:var(--text-muted);text-align:center;padding:8px;', text: 'Новых заявок нет' }));
+    else inUsers.forEach(u => inBox.appendChild(el('div', { className: 'contact-item', style: 'flex-direction:column;align-items:stretch;gap:6px;' }, new Array(
+      el('div', { style: 'display:flex;align-items:center;gap:7px;cursor:pointer;', onClick: () => openSimProfile(u.id) }, new Array(renderMiniAva(u, 28), el('b', { style: 'font-size:11.5px;', text: u.account_name }))),
+      el('div', { style: 'display:flex;gap:5px;' }, new Array(
+        el('button', { className: 'pill-btn primary', style: 'flex:1;padding:3px 6px;font-size:10px;', text: '✅ Принять', onClick: () => acceptFriendRequest(u.id) }),
+        el('button', { className: 'pill-btn', style: 'flex:1;padding:3px 6px;font-size:10px;', text: '✖ Отклонить', onClick: () => declineFriendRequest(u.id) })
+      ))
+    ))));
+  }
+  if (outBox) {
+    outBox.innerHTML = '';
+    const outUsers = (appState.accounts || new Array()).filter(a => outIds.includes(a.id));
+    if (!outUsers.length) outBox.appendChild(el('div', { style: 'font-size:11px;color:var(--text-muted);text-align:center;padding:8px;', text: 'Нет отправленных заявок' }));
+    else outUsers.forEach(u => outBox.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;' }, new Array(
+      el('span', { style: 'font-size:11px;font-weight:bold;cursor:pointer;', text: u.account_name, onClick: () => openSimProfile(u.id) }),
+      el('button', { className: 'pill-btn', style: 'padding:2px 7px;font-size:10px;', text: 'Отменить', onClick: () => sendFriendRequest(u.id) })
+    ))));
+  }
+}
+
 function renderChat() {
   const me = getMe(); if (!me) return;
   const chats = appState.chats || {};
@@ -351,7 +432,6 @@ function renderChat() {
   });
   msgBox.scrollTop = msgBox.scrollHeight;
 }
-
 async function sendChat() {
   const me = getMe(), peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
   const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim(); if (!me || !peer || !txt) return;
@@ -408,11 +488,13 @@ async function switchActiveSimById(id) {
   if (document.getElementById('screen-login').style.display !== 'none') enterWorkspace(); else renderAll();
   const me = getMe(); if (me) showPush(`👤 Сим: ${me.account_name}`); await saveAndPushCloud();
 }
+
 function renderSettings() {
-  if (!appState) return; const s = appState.settings || {}, u = getCloudUser();
+  if (!appState) return;
+  const s = appState.settings || {}, u = getCloudUser();
   document.getElementById('cloud-user-status').textContent = u ? `✅ Облако: ${u.email}` : 'Не подключено';
   const sel = document.getElementById('mobile-sim-switcher');
-  if (sel && appState.accounts) {
+  if (sel && Array.isArray(appState.accounts)) {
     sel.innerHTML = '';
     appState.accounts.forEach(a => {
       const o = el('option', { value: a.id, text: `${a.account_name} (${a.username})` });
@@ -435,55 +517,25 @@ async function saveAllSettings() {
   appState.settings.world_lore = document.getElementById('set-world-lore').value.trim();
   const me = getMe();
   if (me) me.ai_prompt = document.getElementById('set-sim-prompt').value.trim();
-  showPush('✅ Настройки сохранены!');
+  showPush('✅ Настройки и лор сохранены!');
   await saveAndPushCloud();
 }
 
-function openSearchModal(v) {
-  const i = document.getElementById('global-search-input');
-  if (i && typeof v === 'string') i.value = v;
-  runGlobalSearch();
-  document.getElementById('modal-search').classList.add('show');
-}
-
+function openSearchModal(v) { const i = document.getElementById('global-search-input'); if (i && typeof v === 'string') i.value = v; runGlobalSearch(); document.getElementById('modal-search').classList.add('show'); }
 function runGlobalSearch() {
-  const q = (document.getElementById('global-search-input')?.value || '').trim().toLowerCase();
-  const box = document.getElementById('global-search-results');
-  if (!box || !appState) return;
-  box.innerHTML = '';
-  (appState.accounts || new Array()).filter(u => !q || (u.account_name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q)).forEach(u => {
-    box.appendChild(el('div', { className: 'contact-item', onClick: () => { closeModals(); openSimProfile(u.id); } }, new Array(renderMiniAva(u, 32), el('b', { text: u.account_name }))));
-  });
+  const q = (document.getElementById('global-search-input')?.value || '').trim().toLowerCase(), box = document.getElementById('global-search-results'); if (!box || !appState) return; box.innerHTML = '';
+  (appState.accounts || new Array()).filter(u => !q || (u.account_name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q)).forEach(u => box.appendChild(el('div', { className: 'contact-item', onClick: () => { closeModals(); openSimProfile(u.id); } }, new Array(renderMiniAva(u, 32), el('b', { text: u.account_name })))));
 }
-
 function applyTheme(t, skip = false) {
-  currentTheme = t || 'default';
-  localStorage.setItem('kivvi_theme', currentTheme);
-  document.body.classList.remove('theme-default', 'theme-dark', 'theme-pink', 'theme-neon', 'theme-leopard');
-  document.body.classList.add('theme-' + currentTheme);
-  if (!skip && appState) {
-    const me = getMe();
-    if (me) me.theme = currentTheme;
-    saveAndPushCloud();
-  }
+  currentTheme = t || 'default'; localStorage.setItem('kivvi_theme', currentTheme);
+  document.body.classList.remove('theme-default','theme-dark','theme-pink','theme-neon','theme-leopard'); document.body.classList.add('theme-' + currentTheme);
+  if (!skip && appState) { const me = getMe(); if (me) me.theme = currentTheme; saveAndPushCloud(); }
 }
-
-function cycleTheme() {
-  const o = new Array('default', 'pink', 'neon', 'leopard', 'dark');
-  applyTheme(o.at((o.indexOf(currentTheme) + 1) % o.length));
-  showPush('🎨 Тема изменена');
-}
+function cycleTheme() { const o = new Array('default','pink','neon','leopard','dark'); applyTheme(o.at((o.indexOf(currentTheme) + 1) % o.length)); showPush('🎨 Тема изменена'); }
 
 window.addEventListener('DOMContentLoaded', () => {
-  buildMobileUI();
-  applyTheme(currentTheme, true);
-  try {
-    const c = localStorage.getItem('kivvi_cached_cloud_state');
-    if (c) appState = JSON.parse(c);
-  } catch (e) {}
-  if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) {
-    enterWorkspace();
-    forceCloudSync(true);
-  }
+  buildMobileUI(); applyTheme(currentTheme, true);
+  try { const c = localStorage.getItem('kivvi_cached_cloud_state'); if (c) appState = JSON.parse(c); } catch (e) {}
+  if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
-});
+});  

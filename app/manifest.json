@@ -1,16 +1,19 @@
 {
-  "name": "Kivvi Tablet",
-  "short_name": "Kivvi",
+  "name": "Kivvi 2007 — Sims 4 Social",
+  "short_name": "Kivvi 2007",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#2889C8",
+  "orientation": "any",
+  "background_color": "#D8EEFC",
   "theme_color": "#2889C8",
+  "description": "Ретро-социальная сеть с живым ИИ для персонажей The Sims 4",
   "icons": [
     {
-      "src": "img/logo=2.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

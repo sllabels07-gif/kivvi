@@ -504,7 +504,7 @@ async function sendChat() {
     isSyncing = true;
     const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
     const hist = grp.messages.slice(-6).map(m => `${m.sender_name}: ${m.text}`).join('\n');
-    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
+    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${grp.lore ? 'Сюжет беседы: ' + grp.lore + '. ' : ''}${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
     try {
       const res = await askAiDirect(st, new Array({ role: 'system', content: sys }, { role: 'user', content: hist }));
       const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');

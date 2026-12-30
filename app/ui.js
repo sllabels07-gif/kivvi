@@ -48,7 +48,6 @@ function buildMobileUI() {
       el('div', { className: 'icon-circle', title: 'Магазин', text: '🛍️', onClick: openStickerShop })
     ))
   ));
-
   const logoLogin = el('img', { src: 'img/logo=2.png', style: 'height:58px;margin-bottom:8px;', alt: 'Kivvi' });
   logoLogin.onerror = () => { logoLogin.style.display = 'none'; };
 

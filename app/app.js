@@ -69,9 +69,11 @@ async function forceCloudSync(silent = false) {
       const keep = appState ? appState.current_user : res.data.current_user;
       if (keep && res.data.accounts.some(a => Number(a.id) === Number(keep))) res.data.current_user = keep;
       const newJson = JSON.stringify(res.data);
-      if (oldJson !== newJson) {
+      const remoteTs = Number(res.data.updated_at || 0);
+      const localTs = Number((appState && appState.updated_at) || 0);
+      if (remoteTs > localTs) {
         appState = res.data;
-        localStorage.setItem('kivvi_cached_cloud_state', newJson);
+        localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
         const activeEl = document.activeElement;
         if (!activeEl || (activeEl.tagName !== 'INPUT' && activeEl.tagName !== 'TEXTAREA' && activeEl.tagName !== 'SELECT')) renderAll();
       }
@@ -575,7 +577,40 @@ function applyTheme(t, skip = false) {
   if (!skip && appState) { const me = getMe(); if (me) me.theme = currentTheme; saveAndPushCloud(); }
 }
 function cycleTheme() { const o = new Array('default','pink','neon','leopard','dark'); applyTheme(o.at((o.indexOf(currentTheme) + 1) % o.length)); showPush('🎨 Тема изменена'); }
-
+async function generateCityNewsPost() {
+  if (!appState || !Array.isArray(appState.accounts) || !appState.accounts.length) return;
+  const me = getMe();
+  const others = appState.accounts.filter(a => Number(a.id) !== Number(me && me.id));
+  const pool = others.length ? others : appState.accounts;
+  const actor = pool.at(Math.floor(Math.random() * pool.length));
+  const templates = new Array(
+    { title: '🍹 Вечер в баре Сан-Мишуно', text: 'Кто сегодня вечером собирается в караоке-бар «Уотерсайд»? Настроение на высоте, надо срочно обсудить последние сплетни города!' },
+    { title: '🔮 Странные огни над Виллоу Крик', text: 'Только что видели загадочное свечение возле парка Магнолия Блоссом! Кто-нибудь ещё это заметил или мне пора выспаться?' },
+    { title: '💔 Драма в центре города', text: 'Кое-кто сегодня устроил настоящий скандал прямо в кофейне! Подробности расскажу только в личке 😉' },
+    { title: '🎉 Срочный сбор на вечеринку!', text: 'Устраиваем спонтанную тусовку сегодня ночью! Пишите в чат, кто придёт, позовём весь район!' },
+    { title: '📸 Удачный кадр дня', text: 'Обожаю прогулки по набережной на закате. В такие моменты понимаешь, что жизнь в городке прекрасна!' }
+  );
+  const pick = templates.at(Math.floor(Math.random() * templates.length));
+  let postTitle = pick.title, postText = pick.text;
+  const st = appState.settings || {};
+  if (st.api_key) {
+    showPush(`✨ ${actor.account_name} пишет новость...`);
+    try {
+      const prompt = `Ты персонаж The Sims 4: ${actor.account_name} (${actor.city || 'Виллоу Крик'}, черты: ${(actor.traits || new Array()).join(', ')}). Придумай короткий, живой и интригующий пост-сплетню или приглашение на событие в соцсеть города (2-3 предложения) от первого лица. Без хэштегов.`;
+      const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: st.api_key, provider: st.provider || 'deepseek', messages: new Array({ role: 'user', content: prompt }) })
+      }).then(r => r.json());
+      if (res && res.ok && res.reply) { postTitle = `✨ Новости от ${actor.first_name || actor.account_name}`; postText = res.reply; }
+    } catch (e) {}
+  }
+  const maxId = (appState.posts || new Array()).reduce((m, p) => Math.max(m, Number(p.id) || 0), 100);
+  appState.posts = appState.posts || new Array();
+  appState.posts.unshift({ id: maxId + 1, author_id: actor.id, author_name: actor.account_name, username: actor.username, title: postTitle, text: postText, image: '', liked_by: new Array(), comments: new Array() });
+  renderAll();
+  showPush(`📰 Новый пост от ${actor.account_name}!`);
+  await saveAndPushCloud();
+}
 window.addEventListener('DOMContentLoaded', () => {
   buildMobileUI(); applyTheme(currentTheme, true);
   try { const c = localStorage.getItem('kivvi_cached_cloud_state'); if (c) appState = JSON.parse(c); } catch (e) {}

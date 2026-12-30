@@ -3,7 +3,6 @@
   const SB_KEY = "sb_publishable_B_o_x6NJRn97cDzDwLPxPg_CJ1MV6C_";
   const SB_HEADERS = {
     "apikey": SB_KEY,
-    "Authorization": "Bearer " + SB_KEY,
     "Content-Type": "application/json",
     "Prefer": "resolution=merge-duplicates,return=representation"
   };

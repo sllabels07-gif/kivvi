@@ -461,13 +461,12 @@ async function askAiDirect(st, messages) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
   try {
-    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
+    return await fetch(`${KIVVI_CLOUD_URL}/api/cloud/ai_chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ api_key: key, provider: prov, messages: messages }),
       signal: ctrl.signal
     }).then(x => x.json());
-    return res;
   } finally {
     clearTimeout(timer);
   }

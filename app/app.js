@@ -743,3 +743,36 @@ function openGroupRoom(gid) {
   document.getElementById('chat-room-screen').style.display = 'flex';
   renderChat();
 }
+function toggleStickerDrawer() {
+  const d = document.getElementById('chat-sticker-drawer');
+  d.style.display = (d.style.display === 'none') ? 'block' : 'none';
+  if (d.style.display === 'block') renderStickers();
+}
+
+function renderStickers() {
+  const me = getMe(), owned = (me && me.sticker_packs) || new Array('basic'), packs = STICKER_PACKS.filter(p => owned.includes(p.id));
+  const tabs = document.getElementById('sticker-pack-tabs'); tabs.innerHTML = '';
+  packs.forEach(p => tabs.appendChild(el('button', { className: 'pill-btn' + (p.id === activeStickerPackId ? ' primary' : ''), style: 'padding:4px 10px;font-size:12px;', text: p.name, onClick: () => { activeStickerPackId = p.id; renderStickers(); } })));
+  const cur = packs.find(p => p.id === activeStickerPackId) || STICKER_PACKS.at(0), grid = document.getElementById('sticker-grid'); grid.innerHTML = '';
+  cur.items.forEach(s => grid.appendChild(el('div', { style: 'cursor:pointer;padding:4px;', text: s, onClick: () => { document.getElementById('chat-input').value += s; } })));
+}
+
+function openStickerShop() {
+  const me = getMe(); if (!me) return; if (typeof me.simoleons !== 'number') me.simoleons = 1000;
+  const owned = me.sticker_packs || new Array('basic'); document.getElementById('shop-balance').textContent = me.simoleons + ' §';
+  const list = document.getElementById('shop-packs-list'); list.innerHTML = '';
+  STICKER_PACKS.forEach(p => list.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;' }, new Array(el('div', {}, new Array(el('b', { text: p.name }), el('div', { style: 'font-size:18px;', text: p.items.slice(0,6).join(' ') }))), owned.includes(p.id) ? el('span', { style: 'color:#16a34a;font-weight:bold;', text: '✔ Куплено' }) : el('button', { className: 'pill-btn primary', style: 'padding:6px 12px;', text: `${p.price} §`, onClick: () => buyPack(p.id, p.price) })))));
+  document.getElementById('modal-shop').classList.add('show');
+}
+
+async function buyPack(id, price) {
+  const me = getMe(); if (!me || (me.simoleons || 1000) < price) return;
+  me.simoleons -= price; me.sticker_packs = (me.sticker_packs || new Array('basic')).concat(id);
+  openStickerShop(); showPush('🎉 Куплено!'); await saveAndPushCloud();
+}
+
+async function addSimoleons(a) {
+  const me = getMe(); if (!me) return;
+  me.simoleons = (me.simoleons || 1000) + a;
+  openStickerShop(); showPush(`💰 +${a} §!`); await saveAndPushCloud();
+}

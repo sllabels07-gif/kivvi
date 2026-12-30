@@ -79,7 +79,7 @@ async function loginCloud() {
   try {
     const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u) }).then(r => r.json());
     if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
-      appState = mergeStates(appState, res.data);
+      appState = res.data; lastServerTs = Number(res.updated_at || 0); localStorage.setItem('kivvi_last_server_ts', String(lastServerTs));
       if (!appState.current_user) appState.current_user = appState.accounts.at(0).id;
       localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
       if (st) st.textContent = '';
@@ -88,26 +88,31 @@ async function loginCloud() {
   } catch (e) { if (st) st.textContent = '⏳ Сервер Render просыпается — нажми ещё раз через 15 сек!'; }
 }
 
+let lastServerTs = Number(localStorage.getItem('kivvi_last_server_ts') || 0);
+
 async function forceCloudSync(silent = false) {
   const u = getCloudUser(); if (!u || !u.google_id || isSyncing) return;
   isSyncing = true;
-  if (!silent) showPush('🔄 Синхронизируем с ПК...');
+  if (!silent) showPush('🔄 Синхронизируем...');
   try {
-    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u) }).then(r => r.json());
+    const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u)
+    }).then(r => r.json());
     if (res && res.ok && res.data && Array.isArray(res.data.accounts) && res.data.accounts.length > 0) {
-      const keep = appState ? appState.current_user : res.data.current_user;
-      const merged = mergeStates(appState, res.data);
-      if (keep && merged.accounts.some(a => Number(a.id) === Number(keep))) merged.current_user = keep;
-      const changed = JSON.stringify(appState || {}) !== JSON.stringify(merged);
-      appState = merged;
-      localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
-      if (changed) {
+      const srvTs = Number(res.updated_at || res.data.updated_at || 0);
+      if (!appState || srvTs > lastServerTs || !silent) {
+        const keep = appState ? appState.current_user : res.data.current_user;
+        appState = res.data;
+        if (keep && appState.accounts.some(a => Number(a.id) === Number(keep))) appState.current_user = keep;
+        lastServerTs = srvTs;
+        localStorage.setItem('kivvi_last_server_ts', String(lastServerTs));
+        localStorage.setItem('kivvi_cached_cloud_state', JSON.stringify(appState));
         const activeEl = document.activeElement;
         if (!activeEl || (activeEl.tagName !== 'INPUT' && activeEl.tagName !== 'TEXTAREA' && activeEl.tagName !== 'SELECT')) renderAll();
       }
-      if (!silent) showPush('✅ Синхронизировано с ПК!');
+      if (!silent) showPush('✅ Всё синхронизировано!');
     }
-  } catch (e) { if (!silent) showPush('⏳ Облако просыпается, попробуй через 15 сек'); }
+  } catch (e) { if (!silent) showPush('⏳ Облако просыпается...'); }
   finally { isSyncing = false; }
 }
 
@@ -119,10 +124,14 @@ async function saveAndPushCloud() {
   const u = getCloudUser();
   try {
     if (u && u.google_id) {
-      await fetch(`${KIVVI_CLOUD_URL}/api/cloud/sync_push`, {
+      const res = await fetch(`${KIVVI_CLOUD_URL}/api/cloud/sync_push`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ google_id: u.google_id, data: appState })
-      });
+      }).then(r => r.json());
+      if (res && res.ok && res.updated_at) {
+        lastServerTs = Number(res.updated_at);
+        localStorage.setItem('kivvi_last_server_ts', String(lastServerTs));
+      }
     }
   } catch (e) {}
   finally { isSyncing = false; }

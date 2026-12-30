@@ -40,7 +40,7 @@
   // Перехватываем старые запросы к Render и перенаправляем их в Supabase
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
-    if (url.includes("https://onrender.com")) {
+    if (url.includes("/api/cloud/login")) {
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
         const uid = String(body.google_id || "").trim();
@@ -59,7 +59,7 @@
       }
     }
 
-    if (url.includes("https://onrender.com")) {
+    if (url.includes("/api/cloud/sync_push")) {
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
         const uid = String(body.google_id || "").trim();

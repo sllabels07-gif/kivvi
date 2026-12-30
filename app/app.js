@@ -697,3 +697,37 @@ async function saveContactAlias() {
   else delete me.contact_aliases[String(renameTargetId)];
   closeModals(); renderAll(); showPush(val ? `✅ Записан как «${val}»` : '✅ Имя сброшено'); await saveAndPushCloud();
 }
+let activeGroupId = null;
+
+function openNewGroupModal() {
+  const me = getMe(); if (!me) return;
+  document.getElementById('new-group-title').value = '';
+  const box = document.getElementById('new-group-members'); box.innerHTML = '';
+  (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id)).forEach(u => {
+    const chk = el('input', { type: 'checkbox', value: u.id, style: 'width:18px;height:18px;' });
+    box.appendChild(el('label', { className: 'contact-item', style: 'justify-content:space-between;' }, new Array(
+      el('div', { style: 'display:flex;align-items:center;gap:8px;' }, new Array(renderMiniAva(u, 34), el('b', { text: getDisplayName(u) }))),
+      chk
+    )));
+  });
+  document.getElementById('modal-new-group').classList.add('show');
+}
+
+async function createGroupChat() {
+  const me = getMe(); if (!me) return;
+  const title = (document.getElementById('new-group-title')?.value || '').trim() || 'Общая беседа';
+  const checks = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(c => Number(c.value));
+  if (!checks.length) { showPush('Выбери хотя бы одного сима!'); return; }
+  appState.group_chats = appState.group_chats || new Array();
+  const gid = 'grp_' + Date.now();
+  appState.group_chats.unshift({ id: gid, title: title, members: new Array(Number(me.id)).concat(checks), messages: new Array() });
+  closeModals(); openGroupRoom(gid); await saveAndPushCloud();
+}
+
+function openGroupRoom(gid) {
+  activeGroupId = gid; activeChatUserId = null;
+  const isTab = document.body.classList.contains('tablet-mode');
+  document.getElementById('chat-list-screen').style.display = isTab ? 'flex' : 'none';
+  document.getElementById('chat-room-screen').style.display = 'flex';
+  renderChat();
+}

@@ -91,30 +91,35 @@ class CloudHandler(BaseHTTPRequestHandler):
         # 3. Запрос к ИИ напрямую с планшета, когда домашний ПК выключен
         elif self.path == "/api/cloud/ai_chat":
             api_key = str(body.get("api_key", "")).strip()
-            provider = str(body.get("provider", "deepseek")).strip()
+            provider = str(body.get("provider", "polza")).strip().lower()
             messages = body.get("messages", [])
             if not api_key or not messages:
                 return self._json_response({"ok": False, "error": "Missing key or messages"}, 400)
 
-            url = "https://api." + "https://deepseek.com"
-            model = "deepseek-chat"
             if provider == "openai":
-                url = "https://api." + "https://openai.com"
+                url = "https://openai.com"
                 model = "gpt-4o-mini"
-            elif provider == "polza":
-                url = "https://api." + "polza.ai/api/v1/chat/completions"
+            elif provider == "deepseek":
+                url = "https://deepseek.com"
+                model = "deepseek-chat"
+            else:
+                url = "https://polza.ai"
                 model = "deepseek/deepseek-chat"
 
             try:
                 req_bytes = json.dumps({
                     "model": model,
-                    "max_tokens": 220,
+                    "max_tokens": 250,
                     "messages": messages
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     url,
                     data=req_bytes,
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                        "User-Agent": "Mozilla/5.0"
+                    }
                 )
                 with urllib.request.urlopen(req, timeout=25) as resp:
                     rj = json.loads(resp.read().decode("utf-8"))
@@ -122,8 +127,6 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._json_response({"ok": True, "reply": reply})
             except Exception as e:
                 return self._json_response({"ok": False, "error": str(e)}, 500)
-
-        return self._json_response({"ok": False, "error": "Unknown route"}, 404)
 
 if __name__ == "__main__":
     print(f"Kivvi Cloud Server running on port {PORT}")

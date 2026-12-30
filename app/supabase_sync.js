@@ -1,43 +1,70 @@
 (function () {
   const SB_URL = atob("aHR0cHM6Ly94bGRwbXdzc2ZlendxdnNsbW95eS5zdXBhYmFzZS5jby9yZXN0L3YxL2tpdnZpX3NhdmVz");
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhsZHBtd3NzZmV6d3F2c2xtb3l5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzI1NDYsImV4cCI6MjExNDIwODU0Nn0.7F7x4Trnfn0wWvFAxHi25kn8xc1dHa1cc7k0bFR0408";
-  const SB_HEADERS = {
+  const SB_HEADERS_GET = {
+    "apikey": SB_KEY,
+    "Authorization": "Bearer " + SB_KEY,
+    "Content-Type": "application/json"
+  };
+  const SB_HEADERS_POST = {
     "apikey": SB_KEY,
     "Authorization": "Bearer " + SB_KEY,
     "Content-Type": "application/json",
-    "Prefer": "resolution=merge-duplicates,return=representation"
+    "Prefer": "resolution=merge-duplicates,return=minimal"
   };
 
   const origFetch = window.fetch.bind(window);
   let lastKnownUpdated = Number(localStorage.getItem("kivvi_sb_updated") || 0);
   let sbBusy = false;
+  let saveInProgress = false;
+
+  async function fetchWithRetry(url, options, retries = 3) {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      try {
+        const res = await origFetch(url, options);
+        if (res.ok || attempt === retries) return res;
+      } catch (err) {
+        if (attempt === retries) throw err;
+      }
+      await new Promise(r => setTimeout(r, 400 * attempt));
+    }
+  }
 
   async function sbLoad(uid) {
-    const r = await origFetch(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
+    const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
       method: "GET",
-      headers: SB_HEADERS
+      headers: SB_HEADERS_GET
     });
+    if (!r || !r.ok) return null;
     const rows = await r.json();
     return Array.isArray(rows) && rows.length ? rows.at(0) : null;
   }
 
   async function sbSave(uid, stateObj) {
-    const ts = Date.now();
-    const clean = JSON.parse(JSON.stringify(stateObj || {}));
-    clean.updated_at = ts;
-    const r = await origFetch(`${SB_URL}?on_conflict=user_id`, {
-      method: "POST",
-      headers: SB_HEADERS,
-      body: JSON.stringify({ user_id: uid, data: clean, updated_at: ts })
-    });
-    if (r.ok) {
-      lastKnownUpdated = ts;
-      localStorage.setItem("kivvi_sb_updated", String(ts));
+    if (saveInProgress) return lastKnownUpdated;
+    saveInProgress = true;
+    try {
+      const ts = Date.now();
+      const clean = JSON.parse(JSON.stringify(stateObj || {}));
+      clean.updated_at = ts;
+      const bodyStr = JSON.stringify({ user_id: uid, data: clean, updated_at: ts });
+
+      const r = await fetchWithRetry(`${SB_URL}?on_conflict=user_id`, {
+        method: "POST",
+        headers: SB_HEADERS_POST,
+        body: bodyStr
+      });
+
+      if (r && r.ok) {
+        lastKnownUpdated = ts;
+        localStorage.setItem("kivvi_sb_updated", String(ts));
+      }
+      return ts;
+    } finally {
+      saveInProgress = false;
     }
-    return ts;
   }
 
-  // Перехватываем старые запросы к Render и перенаправляем их в Supabase
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
     if (url.includes("/api/cloud/login")) {
@@ -76,9 +103,8 @@
     return origFetch(input, init);
   };
 
-  // Автоматическая двусторонняя проверка свежих изменений каждые 3 секунды
   setInterval(async () => {
-    if (sbBusy) return;
+    if (sbBusy || saveInProgress) return;
     try {
       const u = JSON.parse(localStorage.getItem("kivvi_cloud_user") || "null");
       if (!u || !u.google_id) return;
@@ -111,9 +137,8 @@
       }
     } catch (e) {}
     finally { sbBusy = false; }
-  }, 3000);
+  }, 4000);
 
-  // Для ПК-версии (pywebview): мгновенная отправка любого действия в Supabase
   setTimeout(() => {
     if (window.pywebview && window.pywebview.api && typeof window.pywebview.api._post === "function") {
       const origPost = window.pywebview.api._post.bind(window.pywebview.api);
@@ -135,7 +160,6 @@
     }
   }, 1200);
 
-  // Резервные кнопки Скачать / Восстановить файл сохранения
   window.downloadKivviBackup = function () {
     const st = window.appState || (typeof appState !== "undefined" ? appState : null);
     if (!st) return;

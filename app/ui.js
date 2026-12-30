@@ -142,8 +142,11 @@ function buildMobileUI() {
   chatInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendChat(); });
 
   const chatPanel = el('div', { id: 'view-chat', className: 'view-panel' }, new Array(
-    el('div', { id: 'chat-list-screen', style: 'display:flex;flex-direction:column;gap:10px;' }, new Array(
-      el('button', { className: 'pill-btn primary', style: 'width:100%;padding:12px;font-size:15px;', text: '✉️ Начать новый чат', onClick: openNewChatModal }),
+    el('div', { id: 'chat-list-screen', style: 'display:flex;flex-direction:column;gap:8px;' }, new Array(
+      el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px;' }, new Array(
+        el('button', { className: 'pill-btn primary', style: 'padding:10px 8px;font-size:13px;', text: '✉️ Личный чат', onClick: openNewChatModal }),
+        el('button', { className: 'pill-btn', style: 'padding:10px 8px;font-size:13px;', text: '👥 Создать беседу', onClick: openNewGroupModal })
+      )),
       el('div', { id: 'chat-contact-list', style: 'display:flex;flex-direction:column;gap:8px;' })
     )),
     el('div', { id: 'chat-room-screen', className: 'card-box', style: 'display:none;' }, new Array(

@@ -436,7 +436,7 @@ function renderChat() {
   const cList = document.getElementById('chat-contact-list');
   if (cList) {
     cList.innerHTML = '';
-    groups.filter(g => (g.members || new Array()).includes(Number(me.id))).forEach(g => {
+    groups.filter(g => (g.members || new Array()).map(Number).includes(Number(me.id))).forEach(g => {
       const last = (g.messages || new Array()).at(-1);
       cList.appendChild(el('div', { className: 'contact-item' + (g.id === activeGroupId ? ' active' : ''), onClick: () => openGroupRoom(g.id) }, new Array(
         el('div', { className: 'mini-ava', text: '👥' }),

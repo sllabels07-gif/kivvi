@@ -18,7 +18,15 @@
   let sbBusy = false;
   let saveInProgress = false;
 
-  // Сжатие отдельной картинки через скрытый canvas до 550px (JPEG 0.72)
+  function getSavedUserId() {
+    try {
+      const u = JSON.parse(localStorage.getItem("kivvi_cloud_user") || "null");
+      return u && u.google_id ? String(u.google_id).trim() : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
   function compressDataUrl(dataUrl, maxSide = 550, quality = 0.72) {
     return new Promise((resolve) => {
       if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/") || dataUrl.length < 75000) {
@@ -54,7 +62,6 @@
     });
   }
 
-  // Рекурсивный поиск и сжатие всех картинок внутри объекта сохранения
   async function compressImagesInState(node) {
     if (!node) return node;
     if (typeof node === "string") {
@@ -83,6 +90,7 @@
         const res = await origFetch(url, options);
         if (res.ok || attempt === retries) return res;
       } catch (err) {
+        console.warn("[Kivvi Sync] Сбой попытки " + attempt + ":", err);
         if (attempt === retries) throw err;
       }
       await new Promise(r => setTimeout(r, 400 * attempt));
@@ -94,13 +102,16 @@
       method: "GET",
       headers: SB_HEADERS_GET
     });
-    if (!r || !r.ok) return null;
+    if (!r || !r.ok) {
+      console.error("[Kivvi Sync] Ошибка загрузки из Supabase:", r ? r.status : "нет ответа");
+      return null;
+    }
     const rows = await r.json();
     return Array.isArray(rows) && rows.length ? rows.at(0) : null;
   }
 
   async function sbSave(uid, stateObj) {
-    if (saveInProgress) return lastKnownUpdated;
+    if (!uid || saveInProgress) return lastKnownUpdated;
     saveInProgress = true;
     try {
       const ts = Date.now();
@@ -109,6 +120,8 @@
       clean.updated_at = ts;
 
       const bodyStr = JSON.stringify({ user_id: uid, data: clean, updated_at: ts });
+      console.log(`[Kivvi Sync] Отправка в облако (${uid}), размер: ${Math.round(bodyStr.length / 1024)} КБ`);
+
       const r = await fetchWithRetry(`${SB_URL}?on_conflict=user_id`, {
         method: "POST",
         headers: SB_HEADERS_POST,
@@ -118,8 +131,14 @@
       if (r && r.ok) {
         lastKnownUpdated = ts;
         localStorage.setItem("kivvi_sb_updated", String(ts));
+        console.log("[Kivvi Sync] ✅ Успешно сохранено в Supabase!");
+      } else {
+        console.error("[Kivvi Sync] ❌ Ошибка сохранения в Supabase:", r ? r.status : "нет ответа");
       }
       return ts;
+    } catch (err) {
+      console.error("[Kivvi Sync] ❌ Сетевая ошибка при сохранении:", err);
+      return lastKnownUpdated;
     } finally {
       saveInProgress = false;
     }
@@ -127,10 +146,26 @@
 
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
+
+    if (url.includes("/api/save") && init && init.body) {
+      const res = await origFetch(input, init);
+      try {
+        const uid = getSavedUserId();
+        if (uid) {
+          const parsed = typeof init.body === "string" ? JSON.parse(init.body) : null;
+          if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+            sbSave(uid, parsed);
+          }
+        }
+      } catch (e) {}
+      return res;
+    }
+
     if (url.includes("/api/cloud/login")) {
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
         const uid = String(body.google_id || "").trim();
+        console.log("[Kivvi Sync] Вход в облако с ID:", uid);
         const row = uid ? await sbLoad(uid) : null;
         if (row && row.updated_at) {
           lastKnownUpdated = Number(row.updated_at);
@@ -166,15 +201,16 @@
   setInterval(async () => {
     if (sbBusy || saveInProgress) return;
     try {
-      const u = JSON.parse(localStorage.getItem("kivvi_cloud_user") || "null");
-      if (!u || !u.google_id) return;
+      const uid = getSavedUserId();
+      if (!uid) return;
       const active = document.activeElement;
       if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) return;
       sbBusy = true;
-      const row = await sbLoad(u.google_id);
+      const row = await sbLoad(uid);
       if (row && row.data && Array.isArray(row.data.accounts) && row.data.accounts.length > 0) {
         const srvTs = Number(row.updated_at || 0);
         if (srvTs > lastKnownUpdated) {
+          console.log("[Kivvi Sync] ⬇️ Получены свежие данные из облака!");
           const cur = window.appState || (typeof appState !== "undefined" ? appState : null);
           const next = row.data;
           if (cur && cur.current_user && next.accounts.some(a => Number(a.id) === Number(cur.current_user))) {
@@ -185,7 +221,7 @@
           lastKnownUpdated = srvTs;
           localStorage.setItem("kivvi_sb_updated", String(srvTs));
           localStorage.setItem("kivvi_cached_cloud_state", JSON.stringify(next));
-          if (window.pywebview) {
+          if (window.pywebview || location.hostname === "127.0.0.1") {
             await origFetch("/api/save", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -198,27 +234,6 @@
     } catch (e) {}
     finally { sbBusy = false; }
   }, 4000);
-
-  setTimeout(() => {
-    if (window.pywebview && window.pywebview.api && typeof window.pywebview.api._post === "function") {
-      const origPost = window.pywebview.api._post.bind(window.pywebview.api);
-      window.pywebview.api._post = async function (path, payload) {
-        const res = await origPost(path, payload);
-        try {
-          const u = JSON.parse(localStorage.getItem("kivvi_cloud_user") || "null");
-          if (u && u.google_id && path !== "/api/get_state" && path !== "/api/save") {
-            const fresh = await window.pywebview.api.get_state();
-            if (fresh && Array.isArray(fresh.accounts) && fresh.accounts.length > 0) {
-              window.appState = fresh;
-              if (typeof appState !== "undefined") appState = fresh;
-              await sbSave(u.google_id, fresh);
-            }
-          }
-        } catch (e) {}
-        return res;
-      };
-    }
-  }, 1200);
 
   window.downloadKivviBackup = function () {
     const st = window.appState || (typeof appState !== "undefined" ? appState : null);
@@ -236,17 +251,26 @@
     r.onload = async e => {
       try {
         const parsed = JSON.parse(e.target.result);
-        if (!parsed || !Array.isArray(parsed.accounts)) { alert("Неверный файл сохранения!"); return; }
+        if (!parsed || !Array.isArray(parsed.accounts)) {
+          alert("Неверный файл сохранения!");
+          return;
+        }
         window.appState = parsed;
         if (typeof appState !== "undefined") appState = parsed;
-        const u = JSON.parse(localStorage.getItem("kivvi_cloud_user") || "null");
-        if (u && u.google_id) await sbSave(u.google_id, parsed);
-        if (window.pywebview) {
-          await origFetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) }).catch(() => {});
+        const uid = getSavedUserId();
+        if (uid) await sbSave(uid, parsed);
+        if (window.pywebview || location.hostname === "127.0.0.1") {
+          await origFetch("/api/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(parsed)
+          }).catch(() => {});
         }
         if (typeof renderAll === "function") renderAll();
         if (typeof showPush === "function") showPush("✅ Сохранение восстановлено!");
-      } catch (err) { alert("Ошибка чтения файла"); }
+      } catch (err) {
+        alert("Ошибка чтения файла");
+      }
     };
     r.readAsText(file);
   };

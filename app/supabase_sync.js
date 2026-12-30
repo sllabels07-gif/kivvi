@@ -111,9 +111,9 @@
   }
 
   async function sbLoad(uid) {
-const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
-  method: "GET",
-  headers: SB_HEADERS_GET
+  const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
+    method: "GET",
+    headers: SB_HEADERS_GET
 });
     if (!r || !r.ok) {
       console.error("[Kivvi Sync] Ошибка загрузки из Supabase:", r ? r.status : "нет ответа");

@@ -994,3 +994,4 @@ async function deleteCurrentChat() {
   showPush('🗑️ Чат удалён');
   await saveAndPushCloud();
 }
+}

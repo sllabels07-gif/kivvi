@@ -583,3 +583,23 @@ window.addEventListener('DOMContentLoaded', () => {
   if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
 });  
+function openRenameContactModal() {
+  const me = getMe();
+  const targetId = document.getElementById('view-chat').classList.contains('active') ? activeChatUserId : viewedProfileId;
+  if (!me || !targetId || Number(targetId) === Number(me.id)) return;
+  renameTargetId = Number(targetId);
+  const target = (appState.accounts || new Array()).find(a => Number(a.id) === renameTargetId);
+  const inp = document.getElementById('rename-contact-input');
+  inp.value = (me.contact_aliases && me.contact_aliases[String(renameTargetId)]) || '';
+  inp.placeholder = target ? `Например: Сестра (${target.account_name})` : 'Имя контакта...';
+  document.getElementById('modal-rename').classList.add('show');
+}
+
+async function saveContactAlias() {
+  const me = getMe(); if (!me || !renameTargetId) return;
+  me.contact_aliases = me.contact_aliases || {};
+  const val = (document.getElementById('rename-contact-input')?.value || '').trim();
+  if (val) me.contact_aliases[String(renameTargetId)] = val;
+  else delete me.contact_aliases[String(renameTargetId)];
+  closeModals(); renderAll(); showPush(val ? `✅ Записан как «${val}»` : '✅ Имя сброшено'); await saveAndPushCloud();
+}

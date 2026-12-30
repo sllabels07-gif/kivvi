@@ -296,6 +296,13 @@ function renderProfile() {
 function openRenameContactModal() {
   const me = getMe();
   const targetId = document.getElementById('view-chat').classList.contains('active') ? activeChatUserId : viewedProfileId;
+  if (activeGroupId && document.getElementById('view-chat').classList.contains('active')) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+    if (!grp) return;
+    const newName = prompt('Новое название беседы:', grp.title);
+    if (newName && newName.trim()) { grp.title = newName.trim(); renderChat(); saveAndPushCloud(); }
+    return;
+  }  
   if (!me || !targetId || Number(targetId) === Number(me.id)) return;
   renameTargetId = Number(targetId);
   const target = (appState.accounts || new Array()).find(a => Number(a.id) === renameTargetId);
@@ -470,6 +477,56 @@ function renderChat() {
   });
   msgBox.scrollTop = msgBox.scrollHeight;
 }
+
+async function sendChat() {
+  const me = getMe();
+  const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim();
+  if (!me || !txt) return;
+  const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId); if (!grp) return;
+    inp.value = '';
+    grp.messages = grp.messages || new Array();
+    grp.messages.push({ sender_id: me.id, sender_name: me.account_name, text: txt, time: ts });
+    renderChat();
+    const st = appState.settings || {};
+    const peers = (appState.accounts || new Array()).filter(a => (grp.members || new Array()).includes(Number(a.id)) && Number(a.id) !== Number(me.id));
+    if (!st.api_key || !peers.length) { await saveAndPushCloud(); return; }
+    const responder = peers.at(Math.floor(Math.random() * peers.length));
+    isSyncing = true;
+    const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
+    const hist = grp.messages.slice(-6).map(m => `${m.sender_name}: ${m.text}`).join('\n');
+    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
+    try {
+      const res = await askAiDirect(st, new Array({ role: 'system', content: sys }, { role: 'user', content: hist }));
+      const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
+      if (res && res.ok && res.reply) grp.messages.push({ sender_id: responder.id, sender_name: responder.account_name, text: res.reply, time: ts2 });
+    } catch (e) {}
+    finally { isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud(); }
+    return;
+  }
+
+  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId)); if (!peer) return;
+  inp.value = ''; const ck = getDmKey(me.id, peer.id);
+  appState.chats = appState.chats || {}; appState.chats[ck] = appState.chats[ck] || new Array();
+  appState.chats[ck].push({ sender: 'me', sender_id: me.id, text: txt, time: ts, date: 'Сегодня' }); renderChat();
+  const st = appState.settings || {};
+  if (!st.api_key) { appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: '(Укажи API-ключ в разделе ⚙️ Ещё!)', time: ts }); renderChat(); await saveAndPushCloud(); return; }
+  isSyncing = true;
+  const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(peer)} печатает...`;
+  const sys = `Ты персонаж The Sims 4: ${peer.account_name}. Город: ${peer.city || 'Виллоу Крик'}. Черты: ${(peer.traits || new Array()).join(', ')}. О себе: ${peer.bio || ''}. Роль: ${peer.ai_prompt || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}${(appState.chat_lores && appState.chat_lores[ck]) ? 'Контекст чата: ' + appState.chat_lores[ck] + '. ' : ''}Собеседник: ${me.account_name}. Отвечай кратко и живо (1-3 предложения) от первого лица.`;
+  const msgs = new Array({ role: 'system', content: sys }).concat(appState.chats[ck].slice(-6).map(m => ({ role: (m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me') ? 'user' : 'assistant', content: m.text || '' })));
+  try {
+    const res = await askAiDirect(st, msgs);
+    const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
+    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: (res && res.ok && res.reply) ? res.reply : `(Ошибка ИИ: ${res?.error || 'проверь ключ'})`, time: ts2, date: 'Сегодня' });
+  } catch (e) {
+    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: `(Ошибка соединения: ${e.message})`, time: ts });
+  } finally {
+    isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud();
+  }
+}
 function toggleLayoutMode() {
   const isTab = document.body.classList.toggle('tablet-mode');
   localStorage.setItem('kivvi_layout_mode', isTab ? 'tablet' : 'mobile');
@@ -501,51 +558,6 @@ async function askAiDirect(st, messages) {
   const txt = r && r.choices && r.choices.at(0) && r.choices.at(0).message && r.choices.at(0).message.content;
   if (txt) return { ok: true, reply: txt.trim() };
   return { ok: false, error: "Пустой ответ от ИИ" };
-}
-
-async function sendChat() {
-  const me = getMe(), peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
-  const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim(); if (!me || !peer || !txt) return;
-  if (activeGroupId) {
-    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId); if (!grp) return;
-    inp.value = ''; const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-    grp.messages = grp.messages || new Array();
-    grp.messages.push({ sender_id: me.id, sender_name: me.account_name, text: txt, time: ts });
-    renderChat();
-    const st = appState.settings || {};
-    const peers = (appState.accounts || new Array()).filter(a => (grp.members || new Array()).includes(Number(a.id)) && Number(a.id) !== Number(me.id));
-    if (!st.api_key || !peers.length) { await saveAndPushCloud(); return; }
-    const responder = peers.at(Math.floor(Math.random() * peers.length));
-    isSyncing = true;
-    const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
-    const hist = grp.messages.slice(-6).map(m => `${m.sender_name}: ${m.text}`).join('\n');
-    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
-    try {
-      const res = await askAiDirect(st, new Array({ role: 'system', content: sys }, { role: 'user', content: hist }));
-      const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
-      if (res && res.ok && res.reply) grp.messages.push({ sender_id: responder.id, sender_name: responder.account_name, text: res.reply, time: ts2 });
-    } catch (e) {}
-    finally { isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud(); }
-    return;
-  }  
-  inp.value = ''; const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'), ck = getDmKey(me.id, peer.id);
-  appState.chats = appState.chats || {}; appState.chats[ck] = appState.chats[ck] || new Array();
-  appState.chats[ck].push({ sender: 'me', sender_id: me.id, text: txt, time: ts, date: 'Сегодня' }); renderChat();
-  const st = appState.settings || {};
-  if (!st.api_key) { appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: '(Укажи API-ключ в разделе ⚙️ Ещё!)', time: ts }); renderChat(); await saveAndPushCloud(); return; }
-  isSyncing = true;
-  const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(peer)} печатает...`;
-  const sys = `Ты персонаж The Sims 4: ${peer.account_name}. Город: ${peer.city || 'Виллоу Крик'}. Черты: ${(peer.traits || new Array()).join(', ')}. О себе: ${peer.bio || ''}. Роль: ${peer.ai_prompt || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}${(appState.chat_lores && appState.chat_lores[ck]) ? 'Контекст чата: ' + appState.chat_lores[ck] + '. ' : ''}Собеседник: ${me.account_name}. Отвечай кратко и живо (1-3 предложения) от первого лица.`;
-  const msgs = new Array({ role: 'system', content: sys }).concat(appState.chats[ck].slice(-6).map(m => ({ role: (m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me') ? 'user' : 'assistant', content: m.text || '' })));
-  try {
-    const res = await askAiDirect(st, msgs);
-    const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: (res && res.ok && res.reply) ? res.reply : `(Ошибка ИИ: ${res?.error || 'проверь ключ в Настройках'})`, time: ts2, date: 'Сегодня' });
-  } catch (e) {
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: `(Ошибка соединения: ${e.message})`, time: ts });
-  } finally {
-    isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud();
-  }
 }
 
 async function generateCityNewsPost() {
@@ -677,17 +689,6 @@ window.addEventListener('DOMContentLoaded', () => {
   if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
 });
-function openRenameContactModal() {
-  const me = getMe();
-  const targetId = document.getElementById('view-chat').classList.contains('active') ? activeChatUserId : viewedProfileId;
-  if (!me || !targetId || Number(targetId) === Number(me.id)) return;
-  renameTargetId = Number(targetId);
-  const target = (appState.accounts || new Array()).find(a => Number(a.id) === renameTargetId);
-  const inp = document.getElementById('rename-contact-input');
-  inp.value = (me.contact_aliases && me.contact_aliases[String(renameTargetId)]) || '';
-  inp.placeholder = target ? `Например: Сестра (${target.account_name})` : 'Имя контакта...';
-  document.getElementById('modal-rename').classList.add('show');
-}
 
 async function saveContactAlias() {
   const me = getMe(); if (!me || !renameTargetId) return;

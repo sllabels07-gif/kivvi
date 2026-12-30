@@ -113,3 +113,10 @@ body.theme-default .app-shell, body.theme-pink .app-shell, body.theme-neon .app-
 
 /* Планшетный широкий режим (переключается кнопкой 📱/💻 в шапке) */
 body.tablet-mode .app-shell { max-width: 1120px; padding-bottom: 76px; }
+body.tablet-mode .bottom-nav { max-width: 1104px; }
+body.tablet-mode #view-profile.active { display: grid; grid-template-columns: 45% 1fr; align-items: start; }
+body.tablet-mode #view-profile .profile-top { flex-direction: row; align-items: flex-start; }
+body.tablet-mode #view-chat.active { display: grid; grid-template-columns: 310px 1fr; align-items: stretch; }
+body.tablet-mode #view-chat.active #chat-list-screen { display: flex !important; }
+body.tablet-mode #view-chat.active #chat-room-screen { display: flex !important; }
+body.tablet-mode .friends-grid { grid-template-columns: repeat(4, 1fr); }

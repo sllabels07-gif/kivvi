@@ -590,10 +590,11 @@ function cycleTheme() { const o = new Array('default','pink','neon','leopard','d
 
 window.addEventListener('DOMContentLoaded', () => {
   buildMobileUI(); applyTheme(currentTheme, true);
+  if (localStorage.getItem('kivvi_layout_mode') === 'tablet') toggleLayoutMode();
   try { const c = localStorage.getItem('kivvi_cached_cloud_state'); if (c) appState = JSON.parse(c); } catch (e) {}
   if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
-});  
+});
 function openRenameContactModal() {
   const me = getMe();
   const targetId = document.getElementById('view-chat').classList.contains('active') ? activeChatUserId : viewedProfileId;

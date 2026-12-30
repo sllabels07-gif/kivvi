@@ -1,37 +1,31 @@
 :root {
   --sims-blue: #2889C8; --sims-dark-blue: #1C6494; --sims-light-blue: #DDF0FC;
-  --sims-border: #8BBCE0; --text-main: #2A4B63; --text-muted: #6C899E;
-  --body-bg: linear-gradient(135deg, #6dc4f7 0%, #3ca2e8 50%, #2486cf 100%);
-  --shell-bg: linear-gradient(135deg, #B5D9F2 0%, #FFFFFF 22%, #FFFFFF 78%, #A2CFEB 100%);
-  --card-bg: linear-gradient(180deg, #FFFFFF 0%, #EBF7FF 100%);
-  --inner-bg: #FFFFFF;
-  --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #CCE9FF 100%);
+  --sims-border: #8BBCE0; --text-main: #1E3A4F; --text-muted: #5C7A8F;
+  --body-bg: #E6F4FD; --shell-bg: #F4FAFF; --card-bg: #FFFFFF; --inner-bg: #F0F8FF;
+  --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #D6EEFF 100%);
   --btn-prim: linear-gradient(180deg, #47A7E6 0%, #1C75BC 100%);
-  --bubble-me: #CFE8FA; --bubble-them: #FFFFFF;
-}
-body.theme-dark {
-  --sims-blue: #2DD4BF; --sims-dark-blue: #5EEAD4; --sims-border: #475569;
-  --text-main: #F1F5F9; --text-muted: #94A3B8;
-  --body-bg: linear-gradient(135deg, #0B1120 0%, #1E293B 100%);
-  --shell-bg: #111827; --card-bg: #1E293B; --inner-bg: #0F172A;
-  --btn-bg: linear-gradient(180deg, #334155 0%, #1E293B 100%);
-  --btn-prim: linear-gradient(180deg, #0D9488 0%, #0F766E 100%);
-  --bubble-me: #0F766E; --bubble-them: #334155;
+  --bubble-me: #CBE8FF; --bubble-them: #FFFFFF;
 }
 body.theme-pink {
   --sims-blue: #DB2777; --sims-dark-blue: #9D174D; --sims-border: #F472B6;
   --text-main: #831843; --text-muted: #BE185D;
-  --body-bg: linear-gradient(135deg, #FCE7F3 0%, #FBCFE8 100%);
-  --shell-bg: #FFF6FA; --card-bg: #FFEAF3; --inner-bg: #FFF1F2;
+  --body-bg: #FCE7F3; --shell-bg: #FFF5F9; --card-bg: #FFFFFF; --inner-bg: #FFF0F6;
   --btn-bg: linear-gradient(180deg, #FFF1F2 0%, #FCE7F3 100%);
   --btn-prim: linear-gradient(180deg, #EC4899 0%, #DB2777 100%);
-  --bubble-me: #F472B6; --bubble-them: #FFFFFF;
+  --bubble-me: #FBCFE8; --bubble-them: #FFFFFF;
+}
+body.theme-dark {
+  --sims-blue: #2DD4BF; --sims-dark-blue: #5EEAD4; --sims-border: #334155;
+  --text-main: #F1F5F9; --text-muted: #94A3B8;
+  --body-bg: #0B1120; --shell-bg: #0F172A; --card-bg: #1E293B; --inner-bg: #0F172A;
+  --btn-bg: linear-gradient(180deg, #334155 0%, #1E293B 100%);
+  --btn-prim: linear-gradient(180deg, #0D9488 0%, #0F766E 100%);
+  --bubble-me: #0F766E; --bubble-them: #334155;
 }
 body.theme-neon {
   --sims-blue: #E879F9; --sims-dark-blue: #F5D0FE; --sims-border: #C026D3;
   --text-main: #FAE8FF; --text-muted: #D8B4FE;
-  --body-bg: radial-gradient(circle at top, #3b1d5e 0%, #140924 100%);
-  --shell-bg: #1B0E2B; --card-bg: #261242; --inner-bg: #18092C;
+  --body-bg: #140924; --shell-bg: #1B0E2B; --card-bg: #261242; --inner-bg: #18092C;
   --btn-bg: linear-gradient(180deg, #4C1D95 0%, #2E1065 100%);
   --btn-prim: linear-gradient(180deg, #E879F9 0%, #A21CAF 100%);
   --bubble-me: #86198F; --bubble-them: #2E1065;
@@ -39,80 +33,64 @@ body.theme-neon {
 body.theme-leopard {
   --sims-blue: #F472B6; --sims-dark-blue: #FBCFE8; --sims-border: #DB2777;
   --text-main: #FCE7F3; --text-muted: #F9A8D4;
-  --body-bg: linear-gradient(135deg, #5c192e 0%, #290a15 100%);
-  --shell-bg: #240812; --card-bg: #360E1C; --inner-bg: #1F0810;
+  --body-bg: #290a15; --shell-bg: #240812; --card-bg: #360E1C; --inner-bg: #1F0810;
   --btn-bg: linear-gradient(180deg, #701A38 0%, #421323 100%);
   --btn-prim: linear-gradient(180deg, #F472B6 0%, #BE185D 100%);
   --bubble-me: #9D174D; --bubble-them: #4A1525;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Trebuchet MS', Tahoma, sans-serif; }
-body { background: var(--body-bg); color: var(--text-main); min-height: 100dvh; display: flex; justify-content: center; padding: 6px; overflow-x: hidden; }
-.app-shell { width: 100%; max-width: 1200px; min-height: calc(100dvh - 12px); background: var(--shell-bg); border: 2.5px solid var(--sims-border); border-radius: 18px; display: flex; flex-direction: column; padding: 8px; }
-.pill-btn { background: var(--btn-bg); border: 1.5px solid var(--sims-border); border-radius: 16px; padding: 5px 11px; color: var(--sims-dark-blue); font-weight: bold; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: var(--body-bg); color: var(--text-main); min-height: 100dvh; display: flex; justify-content: center; }
+.app-shell { width: 100%; max-width: 520px; min-height: 100dvh; background: var(--shell-bg); display: flex; flex-direction: column; padding-bottom: 76px; box-shadow: 0 0 30px rgba(0,0,0,0.12); }
+
+.top-bar { position: sticky; top: 0; z-index: 100; background: var(--card-bg); border-bottom: 2px solid var(--sims-border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+.brand-box { display: flex; align-items: center; gap: 8px; }
+.logo-img { height: 34px; object-fit: contain; }
+.brand-mobile-tag { font-size: 18px; font-weight: 800; color: var(--sims-blue); }
+.top-utils { display: flex; align-items: center; gap: 8px; }
+.icon-circle { width: 38px; height: 38px; border-radius: 50%; background: var(--inner-bg); border: 1.5px solid var(--sims-border); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+
+.pill-btn { background: var(--btn-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 10px 14px; color: var(--sims-dark-blue); font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .pill-btn.active, .pill-btn.primary { background: var(--btn-prim); color: #FFF !important; border-color: var(--sims-blue); }
-.top-bar { background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.brand-box { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.logo-img { height: 30px; object-fit: contain; cursor: pointer; }
-.brand-mobile-tag { font-size: 17px; font-weight: bold; color: var(--text-main); }
-.top-utils { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sims-blue); font-weight: bold; }
-.icon-circle { width: 26px; height: 26px; border-radius: 50%; background: var(--inner-bg); border: 1.5px solid var(--sims-border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
-.search-box { display: flex; align-items: center; background: var(--inner-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 3px 9px; width: 175px; margin-top: 3px; }
-.search-box input { border: none; outline: none; background: transparent; font-size: 11px; flex: 1; color: var(--text-main); min-width: 0; }
 
-#screen-login { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; }
-.login-card { width: 100%; max-width: 420px; background: var(--card-bg); border: 2px solid var(--sims-border); border-radius: 20px; padding: 20px 16px; text-align: center; }
-.inp-field { width: 100%; padding: 9px 11px; background: var(--inner-bg); border: 1.5px solid var(--sims-border); border-radius: 10px; font-size: 12.5px; color: var(--text-main); outline: none; margin-bottom: 8px; }
+#screen-login { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login-card { width: 100%; background: var(--card-bg); border: 2px solid var(--sims-border); border-radius: 22px; padding: 24px 18px; text-align: center; }
+.inp-field { width: 100%; padding: 12px 14px; background: var(--inner-bg); border: 1.5px solid var(--sims-border); border-radius: 12px; font-size: 15px; color: var(--text-main); outline: none; margin-bottom: 10px; }
 
-#main-workspace { display: none; flex: 1; flex-direction: column; }
-.workspace-body { flex: 1; display: flex; gap: 8px; min-height: 0; }
-.left-sidebar { width: 155px; flex-shrink: 0; background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 8px 7px; display: flex; flex-direction: column; gap: 7px; }
-.left-sidebar .pill-btn { width: 100%; padding: 7px 8px; font-size: 11px; }
-.view-panel { display: none; flex: 1; gap: 8px; min-width: 0; }
+#main-workspace { display: none; flex: 1; flex-direction: column; padding: 10px; }
+.view-panel { display: none; flex-direction: column; gap: 12px; }
 .view-panel.active { display: flex; }
-.card-box { background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: calc(100dvh - 125px); }
+.card-box { background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 
-.feed-right-col { width: 235px; flex-shrink: 0; }
-.profile-left { width: 46%; }
-.profile-right { flex: 1; }
-.profile-header-box, .bio-box, .post-composer, .post-card, .contact-item, .friend-tile, .info-row, .trait-box, .event-card { background: var(--inner-bg); border: 1px solid var(--sims-border); border-radius: 10px; }
-.profile-header-box, .bio-box, .post-composer, .post-card, .event-card { padding: 8px; }
-.profile-mid { display: flex; gap: 8px; }
-.photo-placeholder { width: 106px; height: 128px; border-radius: 10px; border: 1.5px solid var(--sims-border); background: var(--inner-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; font-size: 11px; color: var(--text-muted); }
-.photo-placeholder img, .mini-ava img { width: 100%; height: 100%; object-fit: cover; }
-.info-table { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 11px; min-width: 0; }
-.info-row { padding: 3px 7px; display: flex; justify-content: space-between; }
-.info-row span:last-child { color: var(--sims-blue); font-weight: bold; }
-.traits-row { display: flex; justify-content: center; gap: 5px; }
-.trait-box { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-.friends-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.friend-tile { padding: 6px 4px; text-align: center; cursor: pointer; font-size: 11px; font-weight: bold; }
-.post-composer input, .post-composer textarea { width: 100%; border: none; outline: none; background: transparent; color: var(--text-main); font-size: 12px; }
-.post-composer textarea { height: 44px; resize: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--sims-border); }
-.mini-ava { width: 32px; height: 32px; border-radius: 50%; background: var(--sims-light-blue); border: 1.5px solid var(--sims-border); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--sims-blue); overflow: hidden; flex-shrink: 0; }
+.post-composer { background: var(--inner-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 10px; }
+.post-composer input, .post-composer textarea { width: 100%; border: none; outline: none; background: transparent; color: var(--text-main); font-size: 15px; }
+.post-composer textarea { height: 64px; resize: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--sims-border); }
+.post-card { background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 
-.chat-contacts { width: 205px; flex-shrink: 0; }
-.chat-window { flex: 1; display: flex; flex-direction: column; min-height: 360px; }
-.contact-item { padding: 7px; display: flex; align-items: center; gap: 7px; margin-bottom: 5px; cursor: pointer; }
-.contact-item.active { border: 2px solid var(--sims-blue); }
-.chat-messages { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 7px; }
-.msg-bubble { max-width: 80%; padding: 7px 10px; border-radius: 13px; font-size: 12px; border: 1px solid var(--sims-border); }
+.mini-ava { width: 44px; height: 44px; border-radius: 50%; background: var(--sims-light-blue); border: 2px solid var(--sims-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; color: var(--sims-blue); overflow: hidden; flex-shrink: 0; }
+.mini-ava img, .photo-placeholder img { width: 100%; height: 100%; object-fit: cover; }
+
+.profile-top { display: flex; gap: 12px; align-items: center; }
+.photo-placeholder { width: 92px; height: 110px; border-radius: 14px; border: 2px solid var(--sims-border); background: var(--inner-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; font-size: 13px; color: var(--text-muted); }
+.info-row { background: var(--inner-bg); border: 1px solid var(--sims-border); border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 14px; }
+.info-row span:last-child { color: var(--sims-blue); font-weight: 700; }
+.friends-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.friend-tile { background: var(--inner-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 10px 6px; text-align: center; cursor: pointer; font-size: 13px; font-weight: 700; }
+
+.contact-item { background: var(--card-bg); border: 1.5px solid var(--sims-border); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.contact-item.active { border: 2.5px solid var(--sims-blue); background: var(--sims-light-blue); }
+.chat-messages { min-height: 55dvh; max-height: 60dvh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 10px; }
+.msg-bubble { max-width: 84%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4; border: 1.5px solid var(--sims-border); }
 .msg-bubble.me { align-self: flex-end; background: var(--bubble-me); }
 .msg-bubble.them { align-self: flex-start; background: var(--bubble-them); }
 
-.bottom-bar { margin-top: 6px; background: var(--btn-prim); border: 1.5px solid var(--sims-border); border-radius: 12px; padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 35, 60, 0.45); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 200; }
-.modal-overlay.show { display: flex; }
-.modal-box { width: 100%; max-width: 390px; max-height: 84dvh; overflow-y: auto; background: var(--card-bg); border: 2.5px solid var(--sims-border); border-radius: 18px; padding: 14px; }
-.push-toast { position: fixed; top: 12px; right: 12px; max-width: 310px; z-index: 300; background: var(--card-bg); border: 2px solid var(--sims-blue); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.22); display: none; }
-.push-toast.show { display: block; }
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: var(--card-bg); border-top: 2px solid var(--sims-border); padding: 6px 4px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 150; }
+.nav-tab { border: none; background: transparent; color: var(--text-muted); font-size: 11px; font-weight: 700; padding: 6px 2px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.nav-tab span:first-child { font-size: 20px; }
+.nav-tab.active { background: var(--sims-light-blue); color: var(--sims-blue); }
 
-@media (max-width: 760px) {
-  .workspace-body { flex-direction: column; }
-  .left-sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px; }
-  .left-sidebar .pill-btn { width: auto; white-space: nowrap; flex-shrink: 0; }
-  .view-panel.active { flex-direction: column; }
-  .card-box { max-height: none; overflow-y: visible; }
-  .feed-right-col, .profile-left, .profile-right, .chat-contacts { width: 100% !important; }
-  .friends-grid { grid-template-columns: repeat(2, 1fr) !important; }
-}
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 35, 60, 0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 250; }
+.modal-overlay.show { display: flex; }
+.modal-box { width: 100%; max-width: 440px; max-height: 85dvh; overflow-y: auto; background: var(--card-bg); border: 2px solid var(--sims-border); border-radius: 20px; padding: 16px; }
+.push-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 460px; z-index: 350; background: var(--card-bg); border: 2px solid var(--sims-blue); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); display: none; font-size: 14px; }
+.push-toast.show { display: block; }

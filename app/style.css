@@ -94,3 +94,11 @@ body { background: var(--body-bg); color: var(--text-main); min-height: 100dvh; 
 .modal-box { width: 100%; max-width: 440px; max-height: 85dvh; overflow-y: auto; background: var(--card-bg); border: 2px solid var(--sims-border); border-radius: 20px; padding: 16px; }
 .push-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 460px; z-index: 350; background: var(--card-bg); border: 2px solid var(--sims-blue); border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); display: none; font-size: 14px; }
 .push-toast.show { display: block; }
+/* Планшетный широкий режим (переключается кнопкой 📱/💻 в шапке) */
+body.tablet-mode .app-shell { max-width: 1120px; padding-bottom: 72px; }
+body.tablet-mode .bottom-nav { max-width: 1120px; }
+body.tablet-mode #view-profile.active { display: grid; grid-template-columns: 44% 1fr; align-items: start; }
+body.tablet-mode #view-chat.active { display: grid; grid-template-columns: 300px 1fr; align-items: stretch; }
+body.tablet-mode #view-chat.active #chat-list-screen { display: flex !important; }
+body.tablet-mode #view-chat.active #chat-room-screen { display: flex !important; }
+body.tablet-mode .friends-grid { grid-template-columns: repeat(4, 1fr); }

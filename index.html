@@ -3,185 +3,306 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kivvi 2007 — Социальная сеть с ИИ для The Sims 4</title>
+<title>Kivvi 2007 — Ретро-соцсеть с ИИ для The Sims 4</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Trebuchet MS', Tahoma, Verdana, sans-serif; }
-    body {
-        background-color: #2b7bc2;
-        background-image:
-            radial-gradient(circle at 20% 15%, rgba(255,255,255,0.28) 0%, transparent 40%),
-            linear-gradient(180deg, #5ab8f5 0%, #2478c4 50%, #16528e 100%);
-        color: #1a365d;
-        min-height: 100vh;
-        padding: 18px 12px 40px;
-    }
-    .page-wrap {
-        max-width: 900px;
-        margin: 0 auto;
-        background: rgba(240, 249, 255, 0.94);
-        border: 2px solid #90cdf4;
-        border-radius: 18px;
-        box-shadow: 0 12px 35px rgba(8, 36, 71, 0.45), inset 0 1px 0 #ffffff;
-        overflow: hidden;
-    }
-    /* Шапка в стиле 2007 */
-    .header-banner {
-        background: linear-gradient(180deg, #63b3ed 0%, #2b6cb0 55%, #1e4e8c 100%);
-        padding: 22px 26px;
-        color: #ffffff;
-        border-bottom: 2px solid #bee3f8;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 14px;
-    }
-    .logo-area h1 {
-        font-size: 34px;
-        letter-spacing: 1px;
-        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .ver-badge {
-        font-size: 12px;
-        background: linear-gradient(180deg, #68d391 0%, #2f855a 100%);
-        border: 1px solid #c6f6d5;
-        padding: 3px 10px;
-        border-radius: 12px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-    }
-    .logo-area p { font-size: 13px; color: #ebf8ff; margin-top: 4px; }
-    .lang-switch { display: flex; gap: 6px; }
-    .glossy-btn {
-        display: inline-block;
-        padding: 8px 16px;
-        border-radius: 16px;
-        border: 1.5px solid #3182ce;
-        background: linear-gradient(180deg, #ffffff 0%, #bee3f8 100%);
-        color: #1a365d;
-        font-weight: bold;
-        font-size: 12px;
-        cursor: pointer;
-        text-decoration: none;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-        transition: 0.15s;
-    }
-    .glossy-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
-    .glossy-btn.green {
-        background: linear-gradient(180deg, #68d391 0%, #2f855a 100%);
-        border-color: #22543d;
-        color: #ffffff;
-        font-size: 15px;
-        padding: 12px 26px;
-        box-shadow: 0 4px 12px rgba(47, 133, 90, 0.45);
-    }
-    .marquee-bar {
-        background: #ebf8ff;
-        border-bottom: 1px solid #bee3f8;
-        padding: 6px 14px;
-        font-size: 12px;
-        color: #2b6cb0;
-        font-weight: bold;
-    }
-    .content { padding: 22px 26px; }
-    .hero-box {
-        background: linear-gradient(180deg, #ffffff 0%, #e6f4ff 100%);
-        border: 1.5px solid #90cdf4;
-        border-radius: 14px;
-        padding: 20px;
-        text-align: center;
-        margin-bottom: 22px;
-        box-shadow: 0 4px 12px rgba(43, 108, 176, 0.12);
-    }
-    .hero-box h2 { font-size: 22px; color: #1e4e8c; margin-bottom: 10px; }
-    .hero-box p { font-size: 14px; line-height: 1.55; max-width: 680px; margin: 0 auto 16px; color: #2d3748; }
-    .grid-2 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 14px;
-        margin-bottom: 22px;
-    }
-    .feat-card {
-        background: #ffffff;
-        border: 1.5px solid #bee3f8;
-        border-radius: 12px;
-        padding: 15px;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.05);
-    }
-    .feat-card h3 { font-size: 15px; color: #2b6cb0; margin-bottom: 6px; }
-    .feat-card p { font-size: 12.5px; line-height: 1.5; color: #4a5568; }
-    .install-box {
-        background: #ebf8ff;
-        border: 1.5px dashed #4299e1;
-        border-radius: 12px;
-        padding: 18px;
-        margin-bottom: 20px;
-    }
-    .install-box h3 { color: #1e4e8c; margin-bottom: 10px; font-size: 16px; }
-    .install-box ol { padding-left: 20px; font-size: 13px; line-height: 1.7; color: #2d3748; }
-    .footer-bar {
-        background: #dbeafe;
-        border-top: 1px solid #93c5fd;
-        padding: 12px 24px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        font-size: 11.5px;
-        color: #1e40af;
-    }
-    .retro-counter {
-        background: #0f172a;
-        color: #4ade80;
-        font-family: 'Courier New', monospace;
-        padding: 3px 9px;
-        border-radius: 4px;
-        border: 1px solid #64748b;
-        font-weight: bold;
-        letter-spacing: 2px;
-    }
+  :root {
+    --blue-top: #5BB5F0;
+    --blue-main: #2889C8;
+    --blue-dark: #1A5C8A;
+    --green-top: #8CE052;
+    --green-main: #5BB82A;
+    --bg-sky: #D8EEFC;
+    --card-bg: rgba(255, 255, 255, 0.94);
+    --border: #9CCCEB;
+    --text: #1B364D;
+    --muted: #52738F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, Verdana, "Trebuchet MS", sans-serif; }
+  body {
+    background: linear-gradient(180deg, #B5E0FA 0%, #E7F5FE 45%, #D4ECFC 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  .topbar {
+    background: linear-gradient(180deg, #5BB5F0 0%, #2889C8 52%, #1F74AE 100%);
+    border-bottom: 2px solid #15537E;
+    box-shadow: 0 3px 10px rgba(20, 70, 110, 0.28);
+    padding: 12px 18px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 20px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .plumbob {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, #A8F568, #48A818);
+    transform: rotate(45deg);
+    border: 2px solid #fff;
+    border-radius: 4px;
+    box-shadow: 0 0 10px rgba(140, 224, 82, 0.8);
+  }
+  .nav-links { display: flex; gap: 14px; flex-wrap: wrap; }
+  .nav-links a {
+    color: #EAF7FF;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 5px 10px;
+    border-radius: 12px;
+    transition: 0.15s;
+  }
+  .nav-links a:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+  .container { max-width: 980px; margin: 22px auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 22px; }
+
+  .glass-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(32, 96, 148, 0.14), inset 0 1px 0 #fff;
+    padding: 24px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 22px;
+    align-items: center;
+    background: linear-gradient(180deg, #FFFFFF 0%, #EEF8FF 100%);
+  }
+  @media (max-width: 780px) { .hero { grid-template-columns: 1fr; text-align: center; } }
+
+  .badge-2007 {
+    display: inline-block;
+    background: linear-gradient(180deg, #E3F5FF, #C3E6FC);
+    border: 1px solid #86C5EC;
+    color: var(--blue-dark);
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .hero h1 { font-size: 28px; line-height: 1.22; color: #143A59; margin-bottom: 12px; }
+  .hero p { font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 18px; }
+
+  .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 780px) { .btn-group { justify-content: center; } }
+
+  .glossy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 22px;
+    font-size: 13.5px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid #1C6799;
+    color: #fff;
+    background: linear-gradient(180deg, #62BDF5 0%, #2889C8 50%, #1E73AC 100%);
+    box-shadow: 0 3px 8px rgba(30, 115, 172, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transition: transform 0.12s, filter 0.12s;
+  }
+  .glossy-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .glossy-btn.green {
+    border-color: #3E8B16;
+    background: linear-gradient(180deg, #98EA5E 0%, #5BB82A 50%, #489C1D 100%);
+    box-shadow: 0 3px 8px rgba(72, 156, 29, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .glossy-btn.light {
+    color: var(--blue-dark);
+    border-color: #93C7E8;
+    background: linear-gradient(180deg, #FFFFFF 0%, #DCEFFC 100%);
+    box-shadow: 0 2px 6px rgba(32, 96, 148, 0.12);
+  }
+
+  .preview-card {
+    background: linear-gradient(180deg, #67BEF4 0%, #2C8BC9 100%);
+    border-radius: 14px;
+    padding: 12px;
+    border: 2px solid #fff;
+    box-shadow: 0 8px 22px rgba(26, 92, 138, 0.25);
+    color: #fff;
+  }
+  .preview-win {
+    background: #F4FAFE;
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--text);
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-demo {
+    background: #fff;
+    border: 1px solid #BCE0F7;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .chat-demo.me { background: #DCF2FF; align-self: flex-end; border-color: #8AC8F0; }
+
+  .sec-title {
+    font-size: 19px;
+    color: #154266;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #D5ECFA;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 780px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  .feat-card {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F9FE 100%);
+    border: 1px solid #B6DDF5;
+    border-radius: 12px;
+    padding: 15px;
+  }
+  .feat-card h3 { font-size: 14.5px; color: #195685; margin-bottom: 6px; }
+  .feat-card p { font-size: 12.5px; color: var(--muted); line-height: 1.48; }
+
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .plans { grid-template-columns: 1fr; } }
+  .plan-card {
+    border: 1px solid #A8D5F2;
+    border-radius: 14px;
+    padding: 18px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .plan-card.plus {
+    border: 2px solid #5BB82A;
+    background: linear-gradient(180deg, #F9FFF5 0%, #EEFAD9 100%);
+  }
+  .plan-card ul { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--text); }
+  .plan-card li::before { content: "✔ "; color: #4BA31D; font-weight: bold; }
+
+  .steps { display: flex; flex-direction: column; gap: 10px; }
+  .step-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: #F5FBFF;
+    border: 1px solid #C4E3F8;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .step-num {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #62BDF5, #227AB5);
+    color: #fff;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-item h4 { font-size: 14px; color: #164970; margin-bottom: 3px; }
+  .step-item p { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
 </style>
-<link rel="manifest" href="manifest.json">   
 </head>
 <body>
-<div class="page-wrap">
-    <div class="header-banner">
-        <div class="logo-area">
-            <h1>🌐 Kivvi <span class="ver-badge">v1.0 RELEASE</span></h1>
-            <p data-ru="Ностальгическая социальная сеть 2007 года с живым ИИ для The Sims 4" data-en="Nostalgic 2007 Social Network with Live AI for The Sims 4">Ностальгическая социальная сеть 2007 года с живым ИИ для The Sims 4</p>
-        </div>
-        <div class="lang-switch">
-            <button class="glossy-btn" onclick="setLang('ru')">🇷🇺 Русский</button>
-            <button class="glossy-btn" onclick="setLang('en')">🇬🇧 English</button>
-        </div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="#">
+      <span class="plumbob"></span>
+      <span>Kivvi 2007 • Sims 4 Social</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">Возможности</a>
+      <a href="#versions">Версии</a>
+      <a href="#install">Установка</a>
+      <a href="./app/">Открыть веб-версию →</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="glass-box hero">
+    <div>
+      <span class="badge-2007">✦ Эстетика 2007 года + Живой ИИ для The Sims 4</span>
+      <h1>Социальная сеть твоих симов на ПК, планшете и телефоне</h1>
+      <p>
+        Мод автоматически переносит твоих персонажей из сохранения The Sims 4 в уютную ретро-соцсеть.
+        Общайся с симами в личке и групповых беседах, задавай сюжет переписок, читай их посты и продолжай игру с телефона или планшета с мгновенной облачной синхронизацией.
+      </p>
+      <div class="btn-group">
+        <a class="glossy-btn green" href="https://github.com" target="_blank">💻 Скачать мод для ПК</a>
+        <a class="glossy-btn" href="./kivvi-2007.apk" download>🤖 Скачать APK (Android)</a>
+        <a class="glossy-btn light" href="./app/">📱 Открыть в браузере</a>
+      </div>
     </div>
 
-    <div class="marquee-bar">
-        <marquee scrollamount="4" data-ru="★ Добро пожаловать в Kivvi 2007! ★ Умные NPC с памятью и сленгом 2007 года ★ Влияние постов и комментариев на отношения в Sims 4 ★ Зови друзей на тусовки прямо на свой участок!" data-en="★ Welcome to Kivvi 2007! ★ Smart NPCs with memory & 2007 vibes ★ Posts & comments affect relationships in Sims 4 ★ Invite friends to parties right on your lot!">★ Добро пожаловать в Kivvi 2007! ★ Умные NPC с памятью и сленгом 2007 года ★ Влияние постов и комментариев на отношения в Sims 4 ★ Зови друзей на тусовки прямо на свой участок!</marquee>
-    </div>
-
-    <div class="content">
-        <div class="hero-box">
-            <h2 data-ru="Погрузи своих симов в атмосферу интернета 2007 года!" data-en="Immerse your Sims in the 2007 Internet era!">Погрузи своих симов в атмосферу интернета 2007 года!</h2>
-            <p data-ru="Kivvi — это полноценная ретро-соцсеть внутри оболочки SimOS 2007, напрямую связанная с вашим сохранением The Sims 4. Симы сами регистрируются, ведут дневники, комментируют фото, сплетничают о событиях городка и приходят к вам в гости после переписки." data-en="Kivvi is a full-featured retro social network inside SimOS 2007, directly linked to your The Sims 4 save. Sims auto-register, write diary posts, comment on photos, gossip about town lore, and visit your lot after chatting.">Kivvi — это полноценная ретро-соцсеть внутри оболочки SimOS 2007, напрямую связанная с вашим сохранением The Sims 4. Симы сами регистрируются, ведут дневники, комментируют фото, сплетничают о событиях городка и приходят к вам в гости после переписки.</p>
-            <a href="Kivvi_Sims4_v1.0.zip" class="glossy-btn green" download data-ru="⬇ Скачать Kivvi для The Sims 4 (v1.0)" data-en="⬇ Download Kivvi for The Sims 4 (v1.0)">⬇ Скачать Kivvi для The Sims 4 (v1.0)</a>
+    <div class="preview-card">
+      <div style="font-size:12px;font-weight:bold;margin-bottom:8px;display:flex;justify-content:space-between;">
+        <span>🟢 Kivvi Messenger 2007</span>
+        <span>Онлайн: Виллоу Крик</span>
+      </div>
+      <div class="preview-win">
+        <div class="chat-demo">
+          <b style="color:#1E73AC;">Калеб Ваторе:</b><br>
+          Че так тихо? Заглянешь сегодня вечером в Форготн Холлоу? 🦇
         </div>
+        <div class="chat-demo me">
+          <b style="color:#16527D;">Вы:</b><br>
+          Уже собираюсь! Зови Лилит в нашу общую беседу.
+        </div>
+        <div style="font-size:11px;color:#52738F;text-align:center;">
+          ☁️ Синхронизировано между ПК и планшетом
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <div class="grid-2">
-            <div class="feat-card">
-                <h3 data-ru="🧠 Живой ИИ и Лор городка" data-en="🧠 Live AI & Town Lore">🧠 Живой ИИ и Лор городка</h3>
-                <p data-ru="Каждый сим знает свою реальную профессию, возраст, черты характера и отношения из игры. Задайте общий сюжет городка или личный характер любого персонажа в Настройках!" data-en="Every Sim knows their real career, age, traits, and relationships from the game. Set global town lore or custom personality prompts for any Sim in Settings!">Каждый сим знает свою реальную профессию, возраст, черты характера и отношения из игры. Задайте общий сюжет городка или личный характер любого персонажа в Настройках!</p>
-            </div>
-            <div class="feat-card">
-                <h3 data-ru="✨ Авто-профили 2007 года" data-en="✨ 2007 Auto-Profiles">✨ Авто-профили 2007 года</h3>
-                <p data-ru="Знакомые из игры сами регистрируются в Kivvi: им подбираются ретро-ники (@queen_drama, @xX_shadow_Xx), статусы-цитаты, аватарки и стартовые посты." data-en="In-game acquaintances auto-register in Kivvi with authentic 2007 handles, status quotes, portraits, and starter wall posts.">Знакомые из игры сами регистрируются в Kivvi: им подбираются ретро-ники (@queen_drama, @xX_shadow_Xx), статусы-цитаты, аватарки и стартовые посты.</p>
-            </div>
-            <div class="feat-card">
-                <h3 data-ru="🎮 Двусторонняя связь с игрой" data-en="🎮 Two-Way Gameplay Sync">🎮 Двусторонняя связь с игрой</h3>
-                <p data-ru="Флирт, ссоры и поддержка в комментариях и чатах меняют шкалу дружбы и романтики в Sims 4, вешают мудлеты, а кнопка «На тусовку» зовёт симов на ваш участок!" data-en="Flirting, arguments, and support in comments and DMs change Friendship/Romance bars, grant moodlets in Sims 4, and the Party button summons Sims to your lot!">Флирт, ссоры и поддержка в комментариях и чатах меняют шкалу дружбы и романтики в Sims 4, вешают мудлеты, а кнопка «На тусовку» зовёт симов на ваш участок!</p>
-            </div>
-            <div class="feat-card">
-                <h3 data-ru="🎨 Кастомизация и SimOS 2007" data-en="🎨 Themes & SimOS 2007">🎨 Кастомизация и SimOS 2007</h3>
+  <section id="features" class="glass-box">
+    <h2 class="sec-title">✨ Главные возможности мода</h2>
+    <div class="grid-3">
+      <div class="feat-card">
+        <h3>🤖 Живые симы с характером</h3>
+        <p>Нейросеть учитывает черты характера, город, отношения, биографию и заданный тобой лор каждой переписки или беседы.</p>
+      </div>
+      <div class="feat-card">
+        <h3>👥 Групповые беседы и лор</h3>
+        <p>Создавай общие чаты с несколькими симами, меняй аватарки и названия бесед, прописывай сюжет и управляй участниками.</p>
+      </div>
+      <div class="feat-card">
+        <h3>☁️ Единое облако ПК ↔ Телефон</h3>
+        <p>Все посты, лайки, заявки в друзья, чёрный список, переименованные контакты и чаты мгновенно синхронизируются между устройствами.</p>
+      </div>
+      <div class="feat-card">

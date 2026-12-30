@@ -417,6 +417,7 @@ function renderFriendsPage() {
 }
 
 function openChatRoom(id) {
+  activeGroupId = null;
   activeChatUserId = Number(id);
   const isTab = document.body.classList.contains('tablet-mode');
   document.getElementById('chat-list-screen').style.display = isTab ? 'flex' : 'none';

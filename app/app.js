@@ -992,4 +992,3 @@ window.addEventListener('DOMContentLoaded', () => {
   if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
 });
-}

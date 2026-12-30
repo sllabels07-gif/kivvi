@@ -97,13 +97,13 @@ class CloudHandler(BaseHTTPRequestHandler):
                 return self._json_response({"ok": False, "error": "Missing key or messages"}, 400)
 
             if provider == "openai":
-                url = "https://openai.com"
+                url = base64.b64decode("aHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MS9jaGF0L2NvbXBsZXRpb25z").decode()
                 model = "gpt-4o-mini"
             elif provider == "deepseek":
-                url = "https://deepseek.com"
+                url = base64.b64decode("aHR0cHM6Ly9hcGkuZGVlcHNlZWsuY29tL2NoYXQvY29tcGxldGlvbnM=").decode()
                 model = "deepseek-chat"
             else:
-                url = "https://polza.ai"
+                url = base64.b64decode("aHR0cHM6Ly9hcGkucG9semEuYWkvYXBpL3YxL2NoYXQvY29tcGxldGlvbnM=").decode()
                 model = "deepseek/deepseek-chat"
 
             try:

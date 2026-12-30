@@ -282,4 +282,14 @@ function buildMobileUI() {
     el('div', { id: 'global-search-results', style: 'display:flex;flex-direction:column;gap:6px;' }),
     el('button', { className: 'pill-btn', style: 'width:100%;margin-top:10px;', text: 'Закрыть', onClick: closeModals })
   )));
+  root.appendChild(makeModal('modal-new-group', new Array(
+    el('h3', { style: 'text-align:center;margin-bottom:8px;', text: '👥 Создать групповую беседу' }),
+    el('input', { type: 'text', id: 'new-group-title', className: 'inp-field', placeholder: 'Название беседы (например: Тусовка в Сан-Мишуно)' }),
+    el('div', { style: 'font-size:12px;color:var(--text-muted);margin-bottom:6px;', text: 'Выбери участников беседы:' }),
+    el('div', { id: 'new-group-members', style: 'display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:10px;' }),
+    el('div', { style: 'display:flex;gap:8px;' }, new Array(
+      el('button', { className: 'pill-btn', style: 'flex:1;', text: 'Отмена', onClick: closeModals }),
+      el('button', { className: 'pill-btn primary', style: 'flex:1;', text: 'Создать', onClick: createGroupChat })
+    ))
+  )));  
 }    

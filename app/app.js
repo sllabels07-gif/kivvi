@@ -417,31 +417,56 @@ function closeChatRoom() {
 }
 function renderChat() {
   const me = getMe(); if (!me) return;
-  const chats = appState.chats || {};
+  const chats = appState.chats || {}, groups = appState.group_chats || new Array();
   const contacts = (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id) && (Number(a.id) === Number(activeChatUserId) || (Array.isArray(chats[getDmKey(me.id, a.id)]) && chats[getDmKey(me.id, a.id)].length > 0)));
-  const cList = document.getElementById('chat-contact-list'); if (cList) {
+  const cList = document.getElementById('chat-contact-list');
+  if (cList) {
     cList.innerHTML = '';
-    if (!contacts.length) cList.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:20px;', text: 'Пока нет диалогов. Нажми кнопку выше!' }));
-    contacts.forEach(c => {
-      const msgs = chats[getDmKey(me.id, c.id)] || new Array();
-      const last = msgs.at(-1);
-      cList.appendChild(el('div', { className: 'contact-item' + (Number(c.id) === Number(activeChatUserId) ? ' active' : ''), onClick: () => openChatRoom(c.id) }, new Array(
-        renderMiniAva(c, 46),
+    groups.filter(g => (g.members || new Array()).includes(Number(me.id))).forEach(g => {
+      const last = (g.messages || new Array()).at(-1);
+      cList.appendChild(el('div', { className: 'contact-item' + (g.id === activeGroupId ? ' active' : ''), onClick: () => openGroupRoom(g.id) }, new Array(
+        el('div', { className: 'mini-ava', text: '👥' }),
         el('div', { style: 'flex:1;min-width:0;' }, new Array(
-          el('div', { style: 'font-weight:800;font-size:15px;', text: getDisplayName(c) }),
-          el('div', { style: 'font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? last.text : c.username })
+          el('div', { style: 'font-weight:bold;font-size:14px;', text: g.title }),
+          el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? `${last.sender_name}: ${last.text}` : `Участников: ${(g.members || new Array()).length}` })
+        ))
+      )));
+    });
+    if (!contacts.length && !groups.length) cList.appendChild(el('div', { style: 'text-align:center;color:var(--text-muted);padding:20px;', text: 'Пока нет чатов и бесед' }));
+    contacts.forEach(c => {
+      const last = (chats[getDmKey(me.id, c.id)] || new Array()).at(-1);
+      cList.appendChild(el('div', { className: 'contact-item' + (!activeGroupId && Number(c.id) === Number(activeChatUserId) ? ' active' : ''), onClick: () => { activeGroupId = null; openChatRoom(c.id); } }, new Array(
+        renderMiniAva(c, 42),
+        el('div', { style: 'flex:1;min-width:0;' }, new Array(
+          el('div', { style: 'font-weight:bold;font-size:14px;', text: getDisplayName(c) }),
+          el('div', { style: 'font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: last ? last.text : c.username })
         ))
       )));
     });
   }
-  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
-  const msgBox = document.getElementById('chat-messages'); if (!peer || !msgBox) return;
+  const msgBox = document.getElementById('chat-messages'); if (!msgBox) return;
+  if (activeGroupId) {
+    const grp = groups.find(g => g.id === activeGroupId); if (!grp) return;
+    document.getElementById('chat-target-name').textContent = '👥 ' + grp.title;
+    document.getElementById('chat-target-user').textContent = `Участников: ${(grp.members || new Array()).length}`;
+    msgBox.innerHTML = '';
+    (grp.messages || new Array()).forEach(m => {
+      const isMe = Number(m.sender_id) === Number(me.id);
+      const kids = new Array();
+      if (!isMe) kids.push(el('div', { style: 'font-size:11px;font-weight:bold;color:var(--sims-blue);margin-bottom:2px;', text: m.sender_name || 'Сим' }));
+      kids.push(el('div', { text: m.text || '' }), el('div', { style: 'font-size:10px;opacity:0.65;text-align:right;margin-top:2px;', text: m.time || '' }));
+      msgBox.appendChild(el('div', { className: 'msg-bubble ' + (isMe ? 'me' : 'them') }, kids));
+    });
+    msgBox.scrollTop = msgBox.scrollHeight;
+    return;
+  }
+  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId)); if (!peer) return;
   document.getElementById('chat-target-name').textContent = getDisplayName(peer);
   document.getElementById('chat-target-user').textContent = peer.username;
   msgBox.innerHTML = '';
   (chats[getDmKey(me.id, peer.id)] || new Array()).forEach(m => {
     const isMe = m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me';
-    msgBox.appendChild(el('div', { className: 'msg-bubble ' + (isMe ? 'me' : 'them') }, new Array(el('div', { text: m.text || '' }), el('div', { style: 'font-size:10px;opacity:0.65;text-align:right;margin-top:3px;', text: m.time || '' }))));
+    msgBox.appendChild(el('div', { className: 'msg-bubble ' + (isMe ? 'me' : 'them') }, new Array(el('div', { text: m.text || '' }), el('div', { style: 'font-size:10px;opacity:0.65;text-align:right;margin-top:2px;', text: m.time || '' }))));
   });
   msgBox.scrollTop = msgBox.scrollHeight;
 }
@@ -481,6 +506,28 @@ async function askAiDirect(st, messages) {
 async function sendChat() {
   const me = getMe(), peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
   const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim(); if (!me || !peer || !txt) return;
+  if (activeGroupId) {
+    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId); if (!grp) return;
+    inp.value = ''; const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    grp.messages = grp.messages || new Array();
+    grp.messages.push({ sender_id: me.id, sender_name: me.account_name, text: txt, time: ts });
+    renderChat();
+    const st = appState.settings || {};
+    const peers = (appState.accounts || new Array()).filter(a => (grp.members || new Array()).includes(Number(a.id)) && Number(a.id) !== Number(me.id));
+    if (!st.api_key || !peers.length) { await saveAndPushCloud(); return; }
+    const responder = peers.at(Math.floor(Math.random() * peers.length));
+    isSyncing = true;
+    const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
+    const hist = grp.messages.slice(-6).map(m => `${m.sender_name}: ${m.text}`).join('\n');
+    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
+    try {
+      const res = await askAiDirect(st, new Array({ role: 'system', content: sys }, { role: 'user', content: hist }));
+      const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
+      if (res && res.ok && res.reply) grp.messages.push({ sender_id: responder.id, sender_name: responder.account_name, text: res.reply, time: ts2 });
+    } catch (e) {}
+    finally { isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud(); }
+    return;
+  }  
   inp.value = ''; const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'), ck = getDmKey(me.id, peer.id);
   appState.chats = appState.chats || {}; appState.chats[ck] = appState.chats[ck] || new Array();
   appState.chats[ck].push({ sender: 'me', sender_id: me.id, text: txt, time: ts, date: 'Сегодня' }); renderChat();
@@ -526,7 +573,40 @@ async function generateCityNewsPost() {
   appState.posts.unshift({ id: maxId + 1, author_id: actor.id, author_name: actor.account_name, username: actor.username, title: postTitle, text: postText, image: '', liked_by: new Array(), comments: new Array() });
   renderAll(); showPush(`📰 Новый пост от ${getDisplayName(actor)}!`); await saveAndPushCloud();
 }
+let activeGroupId = null;
 
+function openNewGroupModal() {
+  const me = getMe(); if (!me) return;
+  document.getElementById('new-group-title').value = '';
+  const box = document.getElementById('new-group-members'); box.innerHTML = '';
+  (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id)).forEach(u => {
+    const chk = el('input', { type: 'checkbox', value: u.id, style: 'width:18px;height:18px;' });
+    box.appendChild(el('label', { className: 'contact-item', style: 'justify-content:space-between;' }, new Array(
+      el('div', { style: 'display:flex;align-items:center;gap:8px;' }, new Array(renderMiniAva(u, 34), el('b', { text: getDisplayName(u) }))),
+      chk
+    )));
+  });
+  document.getElementById('modal-new-group').classList.add('show');
+}
+
+async function createGroupChat() {
+  const me = getMe(); if (!me) return;
+  const title = (document.getElementById('new-group-title')?.value || '').trim() || 'Общая беседа';
+  const checks = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(c => Number(c.value));
+  if (!checks.length) { showPush('Выбери хотя бы одного сима!'); return; }
+  appState.group_chats = appState.group_chats || new Array();
+  const gid = 'grp_' + Date.now();
+  appState.group_chats.unshift({ id: gid, title: title, members: new Array(Number(me.id)).concat(checks), messages: new Array() });
+  closeModals(); openGroupRoom(gid); await saveAndPushCloud();
+}
+
+function openGroupRoom(gid) {
+  activeGroupId = gid; activeChatUserId = null;
+  const isTab = document.body.classList.contains('tablet-mode');
+  document.getElementById('chat-list-screen').style.display = isTab ? 'flex' : 'none';
+  document.getElementById('chat-room-screen').style.display = 'flex';
+  renderChat();
+}
 function openNewChatModal() {
   const me = getMe(); if (!me) return; const box = document.getElementById('new-chat-contacts-list'); box.innerHTML = '';
   (appState.accounts || new Array()).filter(a => Number(a.id) !== Number(me.id)).forEach(u => box.appendChild(el('div', { className: 'contact-item', style: 'justify-content:space-between;', onClick: () => { closeModals(); openChatRoom(u.id); } }, new Array(el('div', { style: 'display:flex;align-items:center;gap:10px;' }, new Array(renderMiniAva(u, 40), el('b', { text: getDisplayName(u) }))), el('span', { className: 'pill-btn primary', style: 'padding:6px 12px;', text: 'Написать' })))));

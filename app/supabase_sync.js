@@ -1,5 +1,5 @@
 (function () {
-  const SB_URL = "https://supabase.co";
+  const SB_URL = atob("aHR0cHM6Ly94bGRwbXdzc2ZlendxdnNsbW95eS5zdXBhYmFzZS5jby9yZXN0L3YxL2tpdnZpX3NhdmVz");
   const SB_KEY = "sb_publishable_B_o_x6NJRn97cDzDwLPxPg_CJ1MV6C_";
   const SB_HEADERS = {
     "apikey": SB_KEY,

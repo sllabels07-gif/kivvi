@@ -158,7 +158,12 @@ function buildMobileUI() {
         )),
         el('button', { className: 'pill-btn', style: 'padding:6px 10px;font-size:13px;', title: 'Записать контакт', text: '✏️', onClick: openRenameContactModal })
       )),
-      el('button', { className: 'pill-btn', style: 'width:100%;padding:6px;font-size:12px;', text: '📝 Лор и контекст этой переписки', onClick: openChatLoreModal }),
+      el('div', { style: 'display:grid;grid-template-columns:repeat(2, 1fr);gap:5px;' }, new Array(
+        el('button', { className: 'pill-btn', style: 'padding:5px 8px;font-size:11.5px;', text: '📝 Лор переписки', onClick: openChatLoreModal }),
+        el('button', { className: 'pill-btn', style: 'padding:5px 8px;font-size:11.5px;', text: 'ℹ️ Инфо / Участники', onClick: openChatInfoModal }),
+        el('button', { className: 'pill-btn', style: 'padding:5px 8px;font-size:11.5px;', text: '🧹 Очистить историю', onClick: clearChatHistory }),
+        el('button', { className: 'pill-btn', style: 'padding:5px 8px;font-size:11.5px;color:#dc2626;', text: '🗑️ Удалить чат', onClick: deleteCurrentChat })
+      )),
       el('div', { className: 'chat-messages', id: 'chat-messages' }),
       el('div', { id: 'typing-indicator', style: 'font-size:13px;color:var(--sims-blue);text-align:center;min-height:18px;font-weight:700;' }),
       el('div', { id: 'chat-sticker-drawer', style: 'display:none;background:var(--inner-bg);border:1.5px solid var(--sims-border);border-radius:12px;padding:8px;' }, new Array(

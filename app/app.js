@@ -67,6 +67,8 @@ function mergeStates(localSt, remoteSt) {
     }
   });
   base.group_chats = Array.from(grpMap.values());
+  return base;
+}
 
 async function loginCloud() {
   const email = (document.getElementById('cloud-email')?.value || '').trim().toLowerCase();

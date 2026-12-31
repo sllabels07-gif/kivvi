@@ -517,55 +517,200 @@ function renderChat() {
   msgBox.scrollTop = msgBox.scrollHeight;
 }
 
-async function sendChat() {
-  const me = getMe();
-  const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim();
-  if (!me || !txt) return;
-  const d = new Date(), ts = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+function buildRichPersonaPrompt(target, sender, st, chatLore = "") {
+    const tName = target.account_name || "Сим";
+    const sName = sender ? (sender.account_name || "Собеседник") : "Собеседник";
+    const sId = sender ? sender.id : null;
 
-  if (activeGroupId) {
-    const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId); if (!grp) return;
+    const rawAge = String(target.age || "").trim();
+    const ageLower = rawAge.toLowerCase();
+    let ageStyle = "ВОЗРАСТ — МОЛОДОЙ ВЗРОСЛЫЙ (20–30 лет): живой разговорный язык, естественные сокращения (короче, хз, ща, жиза, ну такое, блин, ага), лёгкая ирония, скобочки ) если уместно.";
+    if (["ребен", "ребён", "child", "малыш"].some(w => ageLower.includes(w))) {
+        ageStyle = "ВОЗРАСТ — РЕБЁНОК: пиши по-детски искренне, просто и эмоционально, как школьник в чате. Никаких взрослых терминов, цинизма и сложного сленга.";
+    } else if (["подрост", "teen", "тинейдж"].some(w => ageLower.includes(w))) {
+        ageStyle = "ВОЗРАСТ — ПОДРОСТОК: пиши эмоционально, с юношеским максимализмом и естественным подростковым сленгом (треш, кринж, забей, рил, вайб, лол), короткими фразами с маленькой буквы.";
+    } else if (["пожил", "стар", "elder"].some(w => ageLower.includes(w))) {
+        ageStyle = "ВОЗРАСТ — ПОЖИЛОЙ: пиши спокойно, по-житейски мудро или слегка ворчливо (по характеру). СТРОГО БЕЗ молодёжного сленга (никаких «кринж», «хз», «вайб», «рил»). Пиши грамотнее, с точками.";
+    } else if (["взросл", "adult"].some(w => ageLower.includes(w)) && !ageLower.includes("молод") && !ageLower.includes("young")) {
+        ageStyle = "ВОЗРАСТ — ВЗРОСЛЫЙ (35–55 лет): пиши как занятой взрослый человек — по делу, с жизненным опытом, минимумом подросткового сленга, нормальной пунктуацией.";
+    }
+
+    const traits = Array.isArray(target.traits) ? target.traits.join(", ") : String(target.traits || "");
+    const marital = String(target.relationship || target.marital_status || target.family_status || "").trim();
+    const career = String(target.career || target.job || "").trim();
+    const likes = Array.isArray(target.likes || target.preferences) ? (target.likes || target.preferences).join(", ") : String(target.likes || target.preferences || "");
+    const dislikes = Array.isArray(target.dislikes) ? target.dislikes.join(", ") : String(target.dislikes || "");
+    const customPrompt = String(target.ai_prompt || "").trim();
+    const worldLore = String(st.world_lore || "").trim();
+
+    // Знакомства и шкала общения (Дружба / Романтика)
+    const relDetails = [];
+    if (sId !== null && sId !== undefined) {
+        const rels = target.relationships || target.relations || {};
+        let pairRel = null;
+        if (Array.isArray(rels)) {
+            pairRel = rels.find(r => r && String(r.target_id || r.id) === String(sId));
+        } else if (rels && typeof rels === "object") {
+            pairRel = rels[String(sId)] || rels[sId];
+        }
+        if (pairRel && typeof pairRel === "object") {
+            const fr = pairRel.friendship ?? pairRel.friend;
+            const rom = pairRel.romance ?? pairRel.love;
+            const rLabel = pairRel.label || pairRel.status || pairRel.type || "";
+            if (rLabel) relDetails.push(`статус: ${rLabel}`);
+            if (fr !== undefined && fr !== null) relDetails.push(`шкала дружбы: ${fr}/100`);
+            if (rom !== undefined && rom !== null) relDetails.push(`шкала романтики: ${rom}/100`);
+        } else if (typeof pairRel === "string" && pairRel) {
+            relDetails.push(pairRel);
+        }
+    }
+
+    // Остальные заполненные поля анкеты сима
+    const skipKeys = new Set(["id", "avatar", "photos", "blocked", "password", "login", "account_name", "username", "age", "traits", "ai_prompt", "relationships", "relations", "friends", "friend_requests_in", "friend_requests_out", "subscriptions", "sticker_packs", "contact_aliases"]);
+    const extraFields = [];
+    Object.entries(target).forEach(([k, v]) => {
+        if (!skipKeys.has(k) && v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) {
+            extraFields.push(`${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`);
+        }
+    });
+
+    const lenHint = {
+        short: "Отвечай очень коротко: 3–10 слов, одна быстрая реплика.",
+        medium: "Отвечай как в реальном мессенджере: 1–2 коротких разговорных предложения.",
+        long: "Отвечай чуть развёрнутее: 2–3 живых предложения, но без воды и книжных монологов."
+    }[st.reply_length || "medium"] || "Отвечай 1–2 коротких разговорных предложения.";
+
+    const langRule = (st.lang === "en")
+        ? "Отвечай строго на естественном живом английском языке."
+        : "Отвечай строго на естественном живом русском языке.";
+
+    const profileLines = [
+        `Имя: ${tName}`,
+        `Возрастная категория: ${rawAge || "Молодой взрослый"}`,
+        traits ? `Черты характера: ${traits}` : "",
+        marital ? `Семейное положение: ${marital}` : "",
+        career ? `Карьера / занятие: ${career}` : "",
+        likes ? `Нравится (предпочтения): ${likes}` : "",
+        dislikes ? `Не нравится (антипатии): ${dislikes}` : "",
+        relDetails.length ? `Отношения и шкала общения с собеседником (${sName}): ${relDetails.join(", ")}` : "",
+        extraFields.length ? `Дополнительные данные анкеты: ${extraFields.join("; ")}` : "",
+        customPrompt ? `Личные особенности (лор персонажа): ${customPrompt}` : "",
+        chatLore ? `Сюжет вашей переписки с ${sName}: ${chatLore}` : "",
+        worldLore ? `Общий сюжет города/мира: ${worldLore}` : ""
+    ].filter(Boolean).join("\n");
+
+    return `Ты — ${tName}, реальный человек в переписке (мессенджер), а не бот и не нейросеть.
+ТВОЯ ПОЛНАЯ АНКЕТА ИЗ ИГРЫ (УЧИТЫВАЙ КАЖДУЮ ДЕТАЛЬ):
+${profileLines}
+
+Твой собеседник сейчас: ${sName}.
+${ageStyle}
+${lenHint} ${langRule}
+
+ПРАВИЛА ЖИВОГО ОБЩЕНИЯ:
+1. Реагируй строго исходя из своей шкалы дружбы/романтики, семейного положения, предпочтений и черт характера. Если дружба в минусе или вы бывшие в ссоре — не будь милым, отвечай холодно, колюче или с обидой. Если шкала романтики высокая — проявляй тепло, ревность или флирт (но помни про семейное положение!). Если собеседник затронул то, что тебе не нравится (антипатии) — скривься или поспорь.
+2. Пиши так, как реальные люди переписываются в телефоне: без канцелярита, без театральных монологов, без повторения имени собеседника.
+3. СТРОГО ЗАПРЕЩЕНО: писать «Привет! Как твои дела? Чем помочь?», «Я понимаю твои чувства», а также описывать действия в звёздочках (*вздыхает*, *улыбается*).
+
+ЭТАЛОНЫ РЕАЛЬНОЙ ПЕРЕПИСКИ (бери за основу живую интонацию и ритм под свой возраст и ситуацию, но придумывай свои слова):
+- [Подросток / Молодой, обычный чат]: «да я сам ток домой зашёл, голова вообще не варит. ты чего?»
+- [Ссора между друзьями / низкая шкала дружбы]: «слушай, давай без этого щас. ты вчера сам слился, а теперь я крайний?»
+- [Бывшие любовники / натянутые отношения]: «ого, вспомнил обо мне. спустя сколько, три недели? сильно»
+- [Высокая романтика / флирт]: «ну допустим я свободен вечером. и что ты предлагаешь, а? )»
+- [Холерик / раздражение]: «меня уже всё бесит с утра, лучше вообще меня не трогай сегодня»
+- [Взрослый / семейный быт]: «Я только с работы вышел, голова кругом. Напомни вечером, сейчас вообще не до этого.»
+- [Пожилой персонаж]: «Ох, ну что ты опять выдумываешь на ночь глядя. Зашёл бы лучше чаю попить, чем в телефоне сидеть.»
+- [Ребёнок]: «а я сегодня пятёрку получил!! прикинь, даже сам не ожидал ахах»`;
+}
+
+async function sendChat() {
+    const me = getMe();
+    const inp = document.getElementById('chat-input'), txt = (inp?.value || '').trim();
+    if (!me || !txt) return;
+    const d = new Date(), ts = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+
+    if (activeGroupId) {
+        const grp = (appState.group_chats || new Array()).find(g => g.id === activeGroupId);
+        if (!grp) return;
+        inp.value = '';
+        grp.messages = grp.messages || new Array();
+        grp.messages.push({ sender_id: me.id, sender_name: me.account_name, text: txt, time: ts });
+        renderChat();
+        const st = appState.settings || {};
+        const peers = (appState.accounts || new Array()).filter(a => (grp.members || new Array()).includes(Number(a.id)) && Number(a.id) !== Number(me.id));
+        if (!st.api_key || !peers.length) { await saveAndPushCloud(); return; }
+        const responder = peers.at(Math.floor(Math.random() * peers.length));
+        isSyncing = true;
+        const typ = document.getElementById('typing-indicator');
+        if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
+        const hist = grp.messages.slice(-8).map(m => `${m.sender_name}: ${m.text}`).join('\n');
+        const grpLore = `Групповой чат «${grp.title}». ${grp.lore || ''}`;
+        const sys = buildRichPersonaPrompt(responder, me, st, grpLore);
+        try {
+            const res = await askAiDirect(st, new Array(
+                { role: 'system', content: sys },
+                { role: 'user', content: `Последние сообщения в беседе:\n${hist}\n\nОтветь от своего лица (1–2 живых предложения) на последнее сообщение от ${me.account_name}.` }
+            ));
+            const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2, '0') + ':' + String(d2.getMinutes()).padStart(2, '0');
+            if (res && res.ok && res.reply) {
+                grp.messages.push({ sender_id: responder.id, sender_name: responder.account_name, text: res.reply, time: ts2 });
+            }
+        } catch (e) {}
+        finally {
+            isSyncing = false;
+            if (typ) typ.textContent = '';
+            renderChat();
+            await saveAndPushCloud();
+        }
+        return;
+    }
+
+    const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId));
+    if (!peer) return;
     inp.value = '';
-    grp.messages = grp.messages || new Array();
-    grp.messages.push({ sender_id: me.id, sender_name: me.account_name, text: txt, time: ts });
+    const ck = getDmKey(me.id, peer.id);
+    appState.chats = appState.chats || {};
+    appState.chats[ck] = appState.chats[ck] || new Array();
+    appState.chats[ck].push({ sender: 'me', sender_id: me.id, text: txt, time: ts, date: 'Сегодня' });
     renderChat();
     const st = appState.settings || {};
-    const peers = (appState.accounts || new Array()).filter(a => (grp.members || new Array()).includes(Number(a.id)) && Number(a.id) !== Number(me.id));
-    if (!st.api_key || !peers.length) { await saveAndPushCloud(); return; }
-    const responder = peers.at(Math.floor(Math.random() * peers.length));
+    if (!st.api_key) {
+        appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: '(Укажи API-ключ в разделе ⚙️ Ещё!)', time: ts });
+        renderChat();
+        await saveAndPushCloud();
+        return;
+    }
     isSyncing = true;
-    const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(responder)} печатает...`;
-    const hist = grp.messages.slice(-6).map(m => `${m.sender_name}: ${m.text}`).join('\n');
-    const sys = `Ты персонаж The Sims 4: ${responder.account_name} в групповой беседе "${grp.title}". Черты: ${(responder.traits || new Array()).join(', ')}. О себе: ${responder.bio || ''}. ${grp.lore ? 'Сюжет беседы: ' + grp.lore + '. ' : ''}${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}Ответь одной короткой живой репликой (1-2 предложения) от первого лица на последние сообщения беседы.`;
+    const typ = document.getElementById('typing-indicator');
+    if (typ) typ.textContent = `✍️ ${getDisplayName(peer)} печатает...`;
+    const chatLore = (appState.chat_lores && appState.chat_lores[ck]) ? appState.chat_lores[ck] : '';
+    const sys = buildRichPersonaPrompt(peer, me, st, chatLore);
+    const msgs = new Array({ role: 'system', content: sys }).concat(
+        appState.chats[ck].slice(-8).map(m => ({
+            role: (m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me') ? 'user' : 'assistant',
+            content: m.text || ''
+        }))
+    );
     try {
-      const res = await askAiDirect(st, new Array({ role: 'system', content: sys }, { role: 'user', content: hist }));
-      const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
-      if (res && res.ok && res.reply) grp.messages.push({ sender_id: responder.id, sender_name: responder.account_name, text: res.reply, time: ts2 });
-    } catch (e) {}
-    finally { isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud(); }
-    return;
-  }
-
-  const peer = (appState.accounts || new Array()).find(a => Number(a.id) === Number(activeChatUserId)); if (!peer) return;
-  inp.value = ''; const ck = getDmKey(me.id, peer.id);
-  appState.chats = appState.chats || {}; appState.chats[ck] = appState.chats[ck] || new Array();
-  appState.chats[ck].push({ sender: 'me', sender_id: me.id, text: txt, time: ts, date: 'Сегодня' }); renderChat();
-  const st = appState.settings || {};
-  if (!st.api_key) { appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: '(Укажи API-ключ в разделе ⚙️ Ещё!)', time: ts }); renderChat(); await saveAndPushCloud(); return; }
-  isSyncing = true;
-  const typ = document.getElementById('typing-indicator'); if (typ) typ.textContent = `✍️ ${getDisplayName(peer)} печатает...`;
-  const sys = `Ты персонаж The Sims 4: ${peer.account_name}. Город: ${peer.city || 'Виллоу Крик'}. Черты: ${(peer.traits || new Array()).join(', ')}. О себе: ${peer.bio || ''}. Роль: ${peer.ai_prompt || ''}. ${st.world_lore ? 'Сюжет города: ' + st.world_lore + '. ' : ''}${(appState.chat_lores && appState.chat_lores[ck]) ? 'Контекст чата: ' + appState.chat_lores[ck] + '. ' : ''}Собеседник: ${me.account_name}. Отвечай кратко и живо (1-3 предложения) от первого лица.`;
-  const msgs = new Array({ role: 'system', content: sys }).concat(appState.chats[ck].slice(-6).map(m => ({ role: (m.sender_id ? Number(m.sender_id) === Number(me.id) : m.sender === 'me') ? 'user' : 'assistant', content: m.text || '' })));
-  try {
-    const res = await askAiDirect(st, msgs);
-    const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2,'0') + ':' + String(d2.getMinutes()).padStart(2,'0');
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: (res && res.ok && res.reply) ? res.reply : `(Ошибка ИИ: ${res?.error || 'проверь ключ'})`, time: ts2, date: 'Сегодня' });
-  } catch (e) {
-    appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: `(Ошибка соединения: ${e.message})`, time: ts });
-  } finally {
-    isSyncing = false; if (typ) typ.textContent = ''; renderChat(); await saveAndPushCloud();
-  }
+        const res = await askAiDirect(st, msgs);
+        const d2 = new Date(), ts2 = String(d2.getHours()).padStart(2, '0') + ':' + String(d2.getMinutes()).padStart(2, '0');
+        appState.chats[ck].push({
+            sender: 'them',
+            sender_id: peer.id,
+            text: (res && res.ok && res.reply) ? res.reply : `(Ошибка ИИ: ${res?.error || 'проверь ключ'})`,
+            time: ts2,
+            date: 'Сегодня'
+        });
+    } catch (e) {
+        appState.chats[ck].push({ sender: 'them', sender_id: peer.id, text: `(Ошибка соединения: ${e.message})`, time: ts });
+    } finally {
+        isSyncing = false;
+        if (typ) typ.textContent = '';
+        renderChat();
+        await saveAndPushCloud();
+    }
 }
+  
 function toggleLayoutMode() {
   const isTab = document.body.classList.toggle('tablet-mode');
   localStorage.setItem('kivvi_layout_mode', isTab ? 'tablet' : 'mobile');

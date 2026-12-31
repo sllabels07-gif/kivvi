@@ -218,7 +218,8 @@
       }
       if (btn) btn.textContent = "✅";
       if (typeof showPush === "function") showPush("📥 Новые сообщения загружены!");
-      if (btn) btn.textContent = "❌ Ошибка";
+    } catch (e) {
+      if (btn) btn.textContent = "❌";
       if (typeof showPush === "function") showPush("❌ " + (e.message || "Ошибка загрузки"));
     } finally {
       busy = false;

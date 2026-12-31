@@ -229,26 +229,27 @@
       try {
         const body = init && init.body ? JSON.parse(init.body) : {};
         const uid = String(body.google_id || "").trim();
+
+        // Если мы только что скачали свежие данные кнопкой «Загрузить» — отдаём их сразу из памяти!
+        const justDownloaded = sessionStorage.getItem("kivvi_just_downloaded");
+        if (justDownloaded === "1") {
+          sessionStorage.removeItem("kivvi_just_downloaded");
+          const cached = JSON.parse(localStorage.getItem("kivvi_cached_cloud_state") || "null");
+          if (cached && Array.isArray(cached.accounts) && cached.accounts.length > 0) {
+            return new Response(JSON.stringify({
+              ok: true,
+              updated_at: Number(cached.updated_at || Date.now()),
+              data: cached
+            }), { status: 200, headers: { "Content-Type": "application/json" } });
+          }
+        }
+
         const row = uid ? await sbLoad(uid) : null;
         return new Response(JSON.stringify({
           ok: true,
           updated_at: row ? Number(row.updated_at) : 0,
           data: row ? row.data : null
         }), { status: 200, headers: { "Content-Type": "application/json" } });
-      } catch (e) {
-        return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500 });
-      }
-    }
-
-    if (url.includes("/api/cloud/sync_push")) {
-      try {
-        const body = init && init.body ? JSON.parse(init.body) : {};
-        const uid = String(body.google_id || "").trim();
-        const ts = uid && body.data ? await sbSave(uid, body.data) : Date.now();
-        return new Response(JSON.stringify({ ok: true, updated_at: ts }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        });
       } catch (e) {
         return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500 });
       }

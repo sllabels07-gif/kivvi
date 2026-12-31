@@ -1147,3 +1147,16 @@ window.addEventListener('DOMContentLoaded', () => {
   if (getCloudUser() && appState && Array.isArray(appState.accounts) && appState.accounts.length > 0) { enterWorkspace(); forceCloudSync(true); }
   setInterval(() => { if (getCloudUser() && appState) forceCloudSync(true); }, 4000);
 });
+window.applyCloudState = function(newState) {
+    if (!newState || !Array.isArray(newState.accounts)) return;
+    const prevUser = appState ? appState.current_user : null;
+    appState = newState;
+    window.appState = newState;
+    if (prevUser && appState.accounts.some(a => Number(a.id) === Number(prevUser))) {
+        appState.current_user = prevUser;
+    }
+    if (typeof renderFeed === 'function') renderFeed();
+    if (typeof renderChat === 'function') renderChat();
+    if (typeof renderProfile === 'function') renderProfile();
+    if (typeof renderFriends === 'function') renderFriends();
+};

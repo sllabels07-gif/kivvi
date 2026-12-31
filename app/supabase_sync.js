@@ -196,9 +196,12 @@
       }
       window.appState = next;
       if (typeof appState !== "undefined") appState = next;
+      const strNext = JSON.stringify(next);
       localStorage.setItem("kivvi_sb_updated", String(row.updated_at || Date.now()));
-      localStorage.setItem("kivvi_cached_cloud_state", JSON.stringify(next));
-
+      localStorage.setItem("kivvi_cached_cloud_state", strNext);
+      localStorage.setItem("kivvi_state", strNext);
+      localStorage.setItem("kivvi_data", strNext);
+      sessionStorage.setItem("kivvi_just_downloaded", "1");
       if (window.pywebview || location.hostname === "127.0.0.1") {
         await origFetch("/api/save", {
           method: "POST",

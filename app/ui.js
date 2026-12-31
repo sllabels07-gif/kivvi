@@ -41,8 +41,8 @@ function buildMobileUI() {
       el('span', { className: 'brand-mobile-tag', text: 'mobile' })
     )),
     el('div', { className: 'top-utils' }, new Array(
-      <button onclick="kivviCloudUpload(this)" title="Отправить в облако" style="height:24px; padding:0 8px; border-radius:12px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.14); color:#fff; font-size:10px; font-weight:bold; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:3px; margin-right:4px;">☁️ Отпр.</button>
-      <button onclick="kivviCloudDownload(this)" title="Загрузить из облака" style="height:24px; padding:0 8px; border-radius:12px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.14); color:#fff; font-size:10px; font-weight:bold; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:3px; margin-right:6px;">📥 Загр.</button>
+      el('div', { className: 'icon-circle', title: 'Отправить в облако', text: '☁️', onClick: (e) => kivviCloudUpload(e.currentTarget) }),
+      el('div', { className: 'icon-circle', title: 'Загрузить из облака', text: '📥', onClick: (e) => kivviCloudDownload(e.currentTarget) }),
       el('div', { className: 'icon-circle', id: 'btn-layout-mode', title: 'Телефон / Планшет', text: '💻', onClick: toggleLayoutMode }),
       el('div', { className: 'icon-circle', title: 'Поиск', text: '🔍', onClick: () => openSearchModal('') }),
       el('div', { className: 'icon-circle', title: 'Обновить облако', text: '🔄', onClick: () => forceCloudSync(false) }),

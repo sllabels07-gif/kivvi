@@ -286,7 +286,11 @@
         if (srvTs > lastKnownUpdated) {
           console.log("[Kivvi Sync] ⬇️ Получены свежие данные из облака!");
           const cur = window.appState || (typeof appState !== "undefined" ? appState : null);
-          const next = row.data;
+          const cur = window.appState || (typeof appState !== "undefined" ? appState : null);
+          const next = smartMergeStates(cur, row.data);
+          if (cur && cur.current_user && next.accounts.some(a => Number(a.id) === Number(cur.current_user))) {
+            next.current_user = cur.current_user;
+          }
           if (cur && cur.current_user && next.accounts.some(a => Number(a.id) === Number(cur.current_user))) {
             next.current_user = cur.current_user;
           }

@@ -140,31 +140,7 @@
     return node;
   }
 
-  async function fetchWithRetry(url, options, retries = 3) {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        const res = await origFetch(url, options);
-        if (res.ok || attempt === retries) return res;
-      } catch (err) {
-        console.warn("[Kivvi Sync] Сбой попытки " + attempt + ":", err);
-        if (attempt === retries) throw err;
-      }
-      await new Promise(r => setTimeout(r, 400 * attempt));
-    }
-  }
 
-  async function sbLoad(uid) {
-  const r = await fetchWithRetry(`${SB_URL}?user_id=eq.${encodeURIComponent(uid)}&select=user_id,data,updated_at`, {
-    method: "GET",
-    headers: SB_HEADERS_GET
-});
-    if (!r || !r.ok) {
-      console.error("[Kivvi Sync] Ошибка загрузки из Supabase:", r ? r.status : "нет ответа");
-      return null;
-    }
-    const rows = await r.json();
-    return Array.isArray(rows) && rows.length ? rows.at(0) : null;
-  }
 
   async function sbSave(uid, stateObj) {
     if (!uid || saveInProgress) return lastKnownUpdated;

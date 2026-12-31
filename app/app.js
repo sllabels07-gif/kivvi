@@ -1155,6 +1155,21 @@ window.applyCloudState = function(newState) {
     if (prevUser && appState.accounts.some(a => Number(a.id) === Number(prevUser))) {
         appState.current_user = prevUser;
     }
+
+    // Переводим ключи переписок из формата ПК ("5_7") в формат мобильного getDmKey(5, 7)
+    if (appState.chats && typeof getDmKey === 'function') {
+        Object.keys(appState.chats).forEach(k => {
+            const m = k.match(/^(\d+)_(\d+)$/);
+            if (m) {
+                const mobKey = getDmKey(Number(m[1]), Number(m[2]));
+                if (mobKey && mobKey !== k) {
+                    appState.chats[mobKey] = appState.chats[k];
+                }
+            }
+        });
+    }
+
+    if (typeof renderAll === 'function') renderAll();
     if (typeof renderFeed === 'function') renderFeed();
     if (typeof renderChat === 'function') renderChat();
     if (typeof renderProfile === 'function') renderProfile();

@@ -17,6 +17,49 @@
   let lastKnownUpdated = Number(localStorage.getItem("kivvi_sb_updated") || 0);
   let sbBusy = false;
   let saveInProgress = false;
+  let lastLocalChangeTs = 0;
+  function smartMergeStates(localSt, remoteSt) {
+    if (!localSt || !Array.isArray(localSt.accounts)) return remoteSt;
+    if (!remoteSt || !Array.isArray(remoteSt.accounts)) return localSt;
+
+    const merged = JSON.parse(JSON.stringify(remoteSt));
+    merged.chats = merged.chats || {};
+    const localChats = localSt.chats || {};
+
+    // Объединяем все личные диалоги: сохраняем все сообщения и с ПК, и с телефона
+    const allChatKeys = new Set([...Object.keys(merged.chats), ...Object.keys(localChats)]);
+    allChatKeys.forEach(k => {
+      const remArr = Array.isArray(merged.chats[k]) ? merged.chats[k] : [];
+      const locArr = Array.isArray(localChats[k]) ? localChats[k] : [];
+      if (!remArr.length && locArr.length) {
+        merged.chats[k] = locArr;
+      } else if (locArr.length > remArr.length) {
+        // Берём более полную ветку и дописываем уникальные сообщения из другой
+        const seen = new Set(locArr.map(m => `${m.sender_id}_${m.time}_${m.text}`));
+        const combined = [...locArr];
+        remArr.forEach(m => {
+          const sig = `${m.sender_id}_${m.time}_${m.text}`;
+          if (!seen.has(sig)) combined.push(m);
+        });
+        merged.chats[k] = combined;
+      } else if (remArr.length) {
+        const seen = new Set(remArr.map(m => `${m.sender_id}_${m.time}_${m.text}`));
+        const combined = [...remArr];
+        locArr.forEach(m => {
+          const sig = `${m.sender_id}_${m.time}_${m.text}`;
+          if (!seen.has(sig)) combined.push(m);
+        });
+        merged.chats[k] = combined;
+      }
+    });
+    // Объединяем посты, чтобы не пропадали
+    const postMap = new Map();
+    (localSt.posts || []).forEach(p => postMap.set(Number(p.id), p));
+    (merged.posts || []).forEach(p => postMap.set(Number(p.id), p));
+    merged.posts = Array.from(postMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+
+    return merged;
+  }    
   let cloudSaveTimer = null;
 
   function getSavedUserId() {

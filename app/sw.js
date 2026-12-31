@@ -1,4 +1,4 @@
-// kivvi-v390
+// kivvi-v400
 self.addEventListener("install", e => {
   self.skipWaiting();
 });

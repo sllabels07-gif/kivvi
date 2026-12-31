@@ -209,16 +209,15 @@
           body: JSON.stringify(next)
         }).catch(() => {});
       }
-      if (typeof renderAll === "function") renderAll();
-      if (btn) btn.textContent = "✅ Загружено";
-      if (typeof showPush === "function") showPush("📥 Данные загружены! Обновляю...");
-      if (location.hostname.includes("github.io")) {
-      sessionStorage.setItem("kivvi_just_downloaded", "1");
-      if (location.hostname.includes("github.io")) {
-        setTimeout(() => location.reload(), 600);
+      if (typeof window.applyCloudState === "function") {
+        window.applyCloudState(next);
+      } else {
+        if (typeof renderFeed === "function") renderFeed();
+        if (typeof renderChat === "function") renderChat();
+        if (typeof renderProfile === "function") renderProfile();
       }
-      }
-    } catch (e) {
+      if (btn) btn.textContent = "✅";
+      if (typeof showPush === "function") showPush("📥 Новые сообщения загружены!");
       if (btn) btn.textContent = "❌ Ошибка";
       if (typeof showPush === "function") showPush("❌ " + (e.message || "Ошибка загрузки"));
     } finally {

@@ -208,7 +208,10 @@
       }
       if (typeof renderAll === "function") renderAll();
       if (btn) btn.textContent = "✅ Загружено";
-      if (typeof showPush === "function") showPush("📥 Данные загружены из облака!");
+      if (typeof showPush === "function") showPush("📥 Данные загружены! Обновляю...");
+      if (location.hostname.includes("github.io")) {
+        setTimeout(() => location.reload(), 600);
+      }
     } catch (e) {
       if (btn) btn.textContent = "❌ Ошибка";
       if (typeof showPush === "function") showPush("❌ " + (e.message || "Ошибка загрузки"));

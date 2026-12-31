@@ -85,15 +85,22 @@
   }
 
   // Надёжный запрос с автоповторами при сбоях сети
-  async function fetchWithRetry(url, options, retries = 8) {
+  async function fetchWithRetry(url, options, retries = 3) {
     for (let attempt = 1; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
       try {
-        const res = await origFetch(url, options);
+        const res = await origFetch(url, {
+          ...options,
+          signal: controller.signal
+        });
+        clearTimeout(timer);
         if (res.ok || attempt === retries) return res;
       } catch (err) {
+        clearTimeout(timer);
         if (attempt === retries) throw err;
       }
-      await new Promise(r => setTimeout(r, 400 + attempt * 200));
+      await new Promise(r => setTimeout(r, 300));
     }
   }
 

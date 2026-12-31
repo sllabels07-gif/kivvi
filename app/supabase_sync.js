@@ -210,7 +210,10 @@
       if (btn) btn.textContent = "✅ Загружено";
       if (typeof showPush === "function") showPush("📥 Данные загружены! Обновляю...");
       if (location.hostname.includes("github.io")) {
+      sessionStorage.setItem("kivvi_just_downloaded", "1");
+      if (location.hostname.includes("github.io")) {
         setTimeout(() => location.reload(), 600);
+      }
       }
     } catch (e) {
       if (btn) btn.textContent = "❌ Ошибка";
